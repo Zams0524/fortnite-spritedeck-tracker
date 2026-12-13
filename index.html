@@ -1,0 +1,1229 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SpriteDeck Tracker — Fortnite</title>
+<meta name="description" content="Rastreador visual de los 59 espíritus (SpriteDeck) actuales de Fortnite: los 21 nuevos del Capítulo 8 Temporada 1 (Fortnite Infinite) más 38 que volvieron (unvaulted) de la Temporada 3 Fugitivos, con imágenes reales. Marca cada uno como Bloqueado o Coleccionado, anota su nivel, y descarga una tarjeta de tu progreso para compartir.">
+<style>
+  :root {
+    --bg1: #070b18;
+    --bg2: #0d1430;
+    --panel: rgba(255,255,255,0.04);
+    --panel-border: rgba(255,255,255,0.09);
+    --text: #e8ecff;
+    --muted: #8b93b8;
+    --accent: #7c5cff;
+    --accent2: #35d0ff;
+    --gold: #ffcc4d;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    min-height: 100%;
+    background:
+      radial-gradient(1200px 600px at 15% -10%, #1b2a6b55, transparent 60%),
+      radial-gradient(900px 500px at 110% 10%, #35d0ff22, transparent 55%),
+      linear-gradient(180deg, var(--bg1), var(--bg2));
+    color: var(--text);
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  }
+  .wrap {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 20px 16px 80px;
+  }
+  header.top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 18px;
+  }
+  .brand {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+  .brand .logo {
+    font-weight: 900;
+    font-size: 26px;
+    letter-spacing: 1px;
+    background: linear-gradient(90deg, var(--accent2), var(--accent), #ff6bd6);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    font-style: italic;
+  }
+  .brand .sub {
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+  .sync-pill {
+    font-size: 11.5px;
+    color: var(--muted);
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    padding: 5px 10px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .progress-card {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 16px;
+    padding: 14px 18px;
+    margin-bottom: 16px;
+  }
+  .progress-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .progress-top b {
+    color: var(--text);
+    font-size: 18px;
+    letter-spacing: 0.5px;
+  }
+  .progress-track {
+    height: 10px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.08);
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--accent2), var(--accent));
+    transition: width .3s ease;
+  }
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 18px;
+  }
+  .controls input[type="search"] {
+    flex: 1 1 200px;
+    min-width: 160px;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    color: var(--text);
+    padding: 9px 12px;
+    border-radius: 10px;
+    font-size: 13.5px;
+  }
+  .controls select {
+    background: #121936;
+    border: 1px solid var(--panel-border);
+    color: var(--text);
+    padding: 9px 10px;
+    border-radius: 10px;
+    font-size: 13px;
+  }
+  .chip-group { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chip {
+    border: 1px solid var(--panel-border);
+    background: var(--panel);
+    color: var(--muted);
+    padding: 7px 13px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .chip.active {
+    background: linear-gradient(90deg, var(--accent2), var(--accent));
+    color: #0a0f24;
+    border-color: transparent;
+    font-weight: 700;
+  }
+  .toolbtn {
+    border: 1px solid var(--panel-border);
+    background: var(--panel);
+    color: var(--text);
+    padding: 8px 12px;
+    border-radius: 10px;
+    font-size: 12.5px;
+    cursor: pointer;
+  }
+  .toolbtn:hover { border-color: var(--accent2); }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+    gap: 12px;
+  }
+  .card {
+    position: relative;
+    aspect-ratio: 1 / 1.08;
+    border-radius: 16px;
+    border: 1px solid var(--panel-border);
+    background: linear-gradient(160deg, rgba(255,255,255,0.05), rgba(255,255,255,0.01));
+    cursor: pointer;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 6px;
+    transition: transform .12s ease, box-shadow .12s ease;
+  }
+  .card:hover { transform: translateY(-2px); }
+  .card:active { transform: translateY(0); }
+
+  .card .icon-wrap {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .card .icon-wrap img {
+    width: 78%;
+    height: 78%;
+    object-fit: contain;
+    filter: grayscale(1) brightness(0.3);
+    transition: filter .15s ease;
+  }
+
+  .card.mystery { background: linear-gradient(160deg, #141a33, #0c0f20); }
+
+  .card.locked .icon-wrap img { filter: grayscale(0.85) brightness(0.55); }
+  .card.locked { filter: grayscale(0.25); }
+
+  .card.collected { box-shadow: inset 0 0 0 1.5px var(--glow, #6a7bff55); }
+  .card.collected .icon-wrap img { filter: none; }
+  .card.collected.lvl5 {
+    box-shadow: 0 0 0 1.5px var(--gold), 0 0 16px -2px var(--gold);
+  }
+  .card.collected.lvl5 .icon-wrap img { filter: saturate(1.25) brightness(1.05); }
+
+  .badge-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    z-index: 2;
+  }
+  .lvl-badge, .cost-badge {
+    font-size: 11px;
+    font-weight: 800;
+    padding: 3px 7px;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    white-space: nowrap;
+  }
+  .lvl-badge { background: linear-gradient(90deg,#ffb347,#ff8a3d); color: #2b1400; }
+  .lvl-badge.lvl5 { background: linear-gradient(90deg,#ffe27a,#ffb347); }
+  .cost-badge { background: rgba(0,0,0,0.5); color: #cfd6ff; border: 1px solid rgba(255,255,255,0.12); }
+  .name-tag {
+    position: relative;
+    z-index: 2;
+    font-size: 10.5px;
+    color: var(--muted);
+    margin-top: 4px;
+    text-align: left;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .friend-flag {
+    position: absolute;
+    top: 6px;
+    left: 6px;
+    width: 18px;
+    height: 18px;
+    border-radius: 5px;
+    background: rgba(0,0,0,0.55);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 2;
+  }
+  .friend-flag svg { width: 11px; height: 11px; fill: #cfd6ff; }
+
+  .empty-msg {
+    color: var(--muted);
+    text-align: center;
+    padding: 40px 10px;
+    font-size: 14px;
+  }
+
+  /* modal */
+  .overlay {
+    position: fixed; inset: 0;
+    background: rgba(5,7,18,0.72);
+    backdrop-filter: blur(2px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 50;
+    padding: 16px;
+  }
+  .overlay.show { display: flex; }
+  .modal {
+    width: 100%;
+    max-width: 360px;
+    background: #121a3a;
+    border: 1px solid var(--panel-border);
+    border-radius: 18px;
+    padding: 20px;
+  }
+  .modal h3 { margin: 0 0 14px; font-size: 16px; }
+  .field { margin-bottom: 14px; }
+  .field label {
+    display: block;
+    font-size: 11.5px;
+    color: var(--muted);
+    margin-bottom: 6px;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+  }
+  .field input[type="text"], .field input[type="number"] {
+    width: 100%;
+    background: #0b1230;
+    border: 1px solid var(--panel-border);
+    color: var(--text);
+    padding: 9px 10px;
+    border-radius: 10px;
+    font-size: 14px;
+  }
+  .status-btns { display: flex; gap: 6px; }
+  .status-btns button {
+    flex: 1;
+    padding: 9px 4px;
+    border-radius: 10px;
+    border: 1px solid var(--panel-border);
+    background: #0b1230;
+    color: var(--muted);
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .status-btns button.sel {
+    background: linear-gradient(90deg, var(--accent2), var(--accent));
+    color: #0a0f24;
+    font-weight: 700;
+    border-color: transparent;
+  }
+  .level-btns { display: flex; gap: 6px; }
+  .level-btns button {
+    flex: 1;
+    padding: 8px 0;
+    border-radius: 10px;
+    border: 1px solid var(--panel-border);
+    background: #0b1230;
+    color: var(--muted);
+    font-size: 13px;
+    cursor: pointer;
+    font-weight: 700;
+  }
+  .level-btns button.sel {
+    background: linear-gradient(90deg,#ffb347,#ff8a3d);
+    color: #2b1400;
+    border-color: transparent;
+  }
+  .modal-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 18px;
+  }
+  .modal-actions button {
+    flex: 1;
+    padding: 11px 0;
+    border-radius: 12px;
+    border: none;
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .btn-save { background: linear-gradient(90deg, var(--accent2), var(--accent)); color: #0a0f24; }
+  .btn-cancel { background: var(--panel); color: var(--text); border: 1px solid var(--panel-border) !important; }
+  .btn-reset { background: #2a1430; color: #ff9bc4; border: 1px solid #ff9bc433 !important; }
+
+  .confirm-box {
+    width: 100%;
+    max-width: 320px;
+    background: #121a3a;
+    border: 1px solid var(--panel-border);
+    border-radius: 16px;
+    padding: 18px;
+    text-align: center;
+  }
+  .confirm-box p { font-size: 13.5px; color: var(--text); margin: 0 0 16px; }
+
+  .backup-panel {
+    margin-top: 22px;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 14px;
+    padding: 14px 16px;
+  }
+  .backup-panel summary {
+    cursor: pointer;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+  .backup-panel textarea {
+    width: 100%;
+    margin-top: 10px;
+    height: 90px;
+    background: #0b1230;
+    border: 1px solid var(--panel-border);
+    color: var(--text);
+    border-radius: 10px;
+    padding: 8px;
+    font-size: 11.5px;
+    font-family: monospace;
+  }
+  .backup-row { display: flex; gap: 8px; margin-top: 8px; }
+
+  .toast {
+    position: fixed;
+    bottom: 18px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: #16205066;
+    backdrop-filter: blur(6px);
+    border: 1px solid var(--panel-border);
+    color: var(--text);
+    padding: 9px 16px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    opacity: 0;
+    transition: opacity .2s ease, transform .2s ease;
+    pointer-events: none;
+    z-index: 60;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  .toolbtn.on {
+    background: linear-gradient(90deg, var(--accent2), var(--accent));
+    color: #0a0f24;
+    font-weight: 700;
+    border-color: transparent;
+  }
+
+  .card.select-mode { cursor: pointer; }
+  .card.selected {
+    outline: 3px solid var(--accent2);
+    box-shadow: 0 0 0 3px #35d0ff55;
+  }
+  .check-mark {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: 20px;
+    height: 20px;
+    border-radius: 6px;
+    background: rgba(10,15,36,0.75);
+    border: 1.5px solid rgba(255,255,255,0.3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 3;
+    font-size: 12px;
+    font-weight: 900;
+    color: transparent;
+  }
+  .card.selected .check-mark {
+    background: linear-gradient(90deg, var(--accent2), var(--accent));
+    border-color: transparent;
+    color: #0a0f24;
+  }
+
+  .bulkbar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 55;
+    background: #0d1430ee;
+    backdrop-filter: blur(8px);
+    border-top: 1px solid var(--panel-border);
+    padding: 12px 16px;
+    display: none;
+  }
+  .bulkbar-inner {
+    max-width: 1180px;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+  .bulkbar-inner #bulkCount {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text);
+    white-space: nowrap;
+  }
+  .bulk-actions, .bulk-tools, .bulk-extra {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+  .bulk-actions button, .bulk-tools button {
+    border: 1px solid var(--panel-border);
+    background: var(--panel);
+    color: var(--text);
+    padding: 7px 12px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    cursor: pointer;
+  }
+  .bulk-actions button:hover, .bulk-tools button:hover { border-color: var(--accent2); }
+  .bulk-extra input[type="number"] {
+    width: 90px;
+    background: #0b1230;
+    border: 1px solid var(--panel-border);
+    color: var(--text);
+    padding: 6px 8px;
+    border-radius: 8px;
+    font-size: 13px;
+  }
+  .bulk-extra .lvl-pick {
+    border: 1px solid var(--panel-border);
+    background: #0b1230;
+    color: var(--muted);
+    padding: 6px 10px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .bulk-extra .apply-btn {
+    border: none;
+    background: linear-gradient(90deg, var(--accent2), var(--accent));
+    color: #0a0f24;
+    padding: 7px 14px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <span class="logo">SPRITEDECK</span>
+      <span class="sub">Fortnite Infinite · Cap. 8 T.1 + Unvaulted T.3</span>
+    </div>
+    <span class="sync-pill" id="syncPill">💾 Guardado en este navegador</span>
+  </header>
+
+  <div class="progress-card">
+    <div class="progress-top">
+      <span>Toca una carta para editarla</span>
+      <b><span id="collCount">0</span>/59 coleccionadas</b>
+    </div>
+    <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+  </div>
+
+  <div class="controls">
+    <input type="search" id="searchInput" placeholder="Buscar sprite por nombre...">
+    <select id="sortSelect">
+      <option value="order">Orden original</option>
+      <option value="name">Nombre (A-Z)</option>
+      <option value="status">Estado</option>
+      <option value="level">Nivel (mayor primero)</option>
+      <option value="cost">Costo (menor primero)</option>
+    </select>
+    <div class="chip-group" id="filterChips">
+      <span class="chip active" data-filter="all">Todas</span>
+      <span class="chip" data-filter="collected">Coleccionadas</span>
+      <span class="chip" data-filter="locked">Bloqueadas</span>
+      <span class="chip" data-filter="mystery">Misterio</span>
+    </div>
+    <button class="toolbtn" id="resetBtn">Reiniciar todo</button>
+    <button class="toolbtn" id="selectModeBtn">Selección múltiple</button>
+    <button class="toolbtn" id="cardBtn">📸 Tarjeta de progreso</button>
+  </div>
+
+  <div class="grid" id="grid"></div>
+  <div class="empty-msg" id="emptyMsg" style="display:none;">No hay sprites que coincidan con el filtro.</div>
+
+  <details class="backup-panel">
+    <summary>Copia de seguridad manual (exportar / importar)</summary>
+    <textarea id="backupArea" readonly></textarea>
+    <div class="backup-row">
+      <button class="toolbtn" id="copyBackupBtn">Copiar JSON</button>
+      <button class="toolbtn" id="importBackupBtn">Importar desde el cuadro de texto</button>
+    </div>
+  </details>
+</div>
+
+<div class="bulkbar" id="bulkBar">
+  <div class="bulkbar-inner">
+    <span id="bulkCount">0 seleccionadas</span>
+    <div class="bulk-actions" id="bulkActionsRow">
+      <button type="button" data-bulk="mystery">Misterio</button>
+      <button type="button" data-bulk="locked">Bloqueada</button>
+      <button type="button" data-bulk="collected">Coleccionada</button>
+    </div>
+    <div class="bulk-extra" id="bulkExtra" style="display:none;"></div>
+    <div class="bulk-tools">
+      <button type="button" id="selectAllVisibleBtn">Seleccionar visibles</button>
+      <button type="button" id="clearSelectionBtn">Vaciar selección</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="editorOverlay">
+  <div class="modal" id="editorModal">
+    <h3 id="editorTitle">Editar sprite</h3>
+    <div class="field">
+      <label>Nombre</label>
+      <input type="text" id="fieldName" maxlength="40">
+    </div>
+    <div class="field">
+      <label>Estado</label>
+      <div class="status-btns">
+        <button type="button" data-status="mystery">Misterio</button>
+        <button type="button" data-status="locked">Bloqueada</button>
+        <button type="button" data-status="collected">Coleccionada</button>
+      </div>
+    </div>
+    <div class="field" id="levelField">
+      <label>Nivel</label>
+      <div class="level-btns">
+        <button type="button" data-level="1">1</button>
+        <button type="button" data-level="2">2</button>
+        <button type="button" data-level="3">3</button>
+        <button type="button" data-level="4">4</button>
+        <button type="button" data-level="5">5</button>
+      </div>
+    </div>
+    <div class="field" id="costField">
+      <label>Costo en monedas</label>
+      <input type="number" id="fieldCost" min="0" step="50" placeholder="ej. 1500">
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" id="cancelBtn">Cancelar</button>
+      <button class="btn-save" id="saveBtn">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="confirmOverlay">
+  <div class="confirm-box">
+    <p id="confirmText">¿Seguro?</p>
+    <div class="modal-actions">
+      <button class="btn-cancel" id="confirmCancelBtn">Cancelar</button>
+      <button class="btn-reset" id="confirmOkBtn">Reiniciar</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  var LS_KEY = "spritedeck-progress-v3";
+  var SPRITE_DATA = [
+    { key: "fin_base", name: "Aleta (Base)", img: "images/fin_base.webp" },
+    { key: "fin_infinite", name: "Aleta (Infinite)", img: "images/fin_infinite.webp" },
+    { key: "nox_base", name: "Nox (Base)", img: "images/nox_base.webp" },
+    { key: "nox_infinite", name: "Nox (Infinite)", img: "images/nox_infinite.webp" },
+    { key: "nox_outoftime", name: "Nox (Out of Time)", img: "images/nox_outoftime.webp" },
+    { key: "cammo_base", name: "Comando (Base)", img: "images/cammo_base.webp" },
+    { key: "cammo_infinite", name: "Comando (Infinite)", img: "images/cammo_infinite.webp" },
+    { key: "dirk_base", name: "Bandido (Base)", img: "images/dirk_base.webp" },
+    { key: "dirk_infinite", name: "Bandido (Infinite)", img: "images/dirk_infinite.webp" },
+    { key: "burdie_base", name: "Burdie (Base)", img: "images/burdie_base.webp" },
+    { key: "burdie_infinite", name: "Burdie (Infinite)", img: "images/burdie_infinite.webp" },
+    { key: "durrry_base", name: "Durry (Base)", img: "images/durrry_base.webp" },
+    { key: "durrry_infinite", name: "Durry (Infinite)", img: "images/durrry_infinite.webp" },
+    { key: "maddival_base", name: "Paladín (Base)", img: "images/maddival_base.webp" },
+    { key: "maddival_infinite", name: "Paladín (Infinite)", img: "images/maddival_infinite.webp" },
+    { key: "specks_base", name: "Motita (Base)", img: "images/specks_base.webp" },
+    { key: "specks_infinite", name: "Motita (Infinite)", img: "images/specks_infinite.webp" },
+    { key: "stitchup_base", name: "Cirujano (Base)", img: "images/stitchup_base.webp" },
+    { key: "stitchup_infinite", name: "Cirujano (Infinite)", img: "images/stitchup_infinite.webp" },
+    { key: "fixem_base", name: "Mecánico (Base)", img: "images/fixem_base.webp" },
+    { key: "fixem_infinite", name: "Mecánico (Infinite)", img: "images/fixem_infinite.webp" },
+    { key: "water_base", name: "Agua", img: "images/water_base.webp" },
+    { key: "water_gold", name: "Agua (Gold)", img: "images/water_gold.webp" },
+    { key: "water_quack", name: "Agua (Quack)", img: "images/water_quack.webp" },
+    { key: "water_gummy", name: "Agua (Gummy)", img: "images/water_gummy.webp" },
+    { key: "water_galaxy", name: "Agua (Galaxy)", img: "images/water_galaxy.webp" },
+    { key: "water_gem", name: "Agua (Gem)", img: "images/water_gem.webp" },
+    { key: "water_holofoil", name: "Agua (Holofoil)", img: "images/water_holofoil.webp" },
+    { key: "ghost_base", name: "Fantasma", img: "images/ghost_base.webp" },
+    { key: "ghost_gold", name: "Fantasma (Gold)", img: "images/ghost_gold.webp" },
+    { key: "ghost_gummy", name: "Fantasma (Gummy)", img: "images/ghost_gummy.webp" },
+    { key: "ghost_galaxy", name: "Fantasma (Galaxy)", img: "images/ghost_galaxy.webp" },
+    { key: "ghost_holofoil", name: "Fantasma (Holofoil)", img: "images/ghost_holofoil.webp" },
+    { key: "peekypeely_base", name: "Peeky Peely", img: "images/peekypeely_base.webp" },
+    { key: "peekypeely_gold", name: "Peeky Peely (Gold)", img: "images/peekypeely_gold.webp" },
+    { key: "peekypeely_gummy", name: "Peeky Peely (Gummy)", img: "images/peekypeely_gummy.webp" },
+    { key: "peekypeely_galaxy", name: "Peeky Peely (Galaxy)", img: "images/peekypeely_galaxy.webp" },
+    { key: "peekypeely_holofoil", name: "Peeky Peely (Holofoil)", img: "images/peekypeely_holofoil.webp" },
+    { key: "air_base", name: "Aire", img: "images/air_base.webp" },
+    { key: "air_gold", name: "Aire (Gold)", img: "images/air_gold.webp" },
+    { key: "air_gummy", name: "Aire (Gummy)", img: "images/air_gummy.webp" },
+    { key: "air_galaxy", name: "Aire (Galaxy)", img: "images/air_galaxy.webp" },
+    { key: "air_holofoil", name: "Aire (Holofoil)", img: "images/air_holofoil.webp" },
+    { key: "seven_base", name: "Siete", img: "images/seven_base.webp" },
+    { key: "seven_gold", name: "Siete (Gold)", img: "images/seven_gold.webp" },
+    { key: "seven_gummy", name: "Siete (Gummy)", img: "images/seven_gummy.webp" },
+    { key: "seven_galaxy", name: "Siete (Galaxy)", img: "images/seven_galaxy.webp" },
+    { key: "seven_holofoil", name: "Siete (Holofoil)", img: "images/seven_holofoil.webp" },
+    { key: "aura_base", name: "Aura", img: "images/aura_base.webp" },
+    { key: "aura_gold", name: "Aura (Gold)", img: "images/aura_gold.webp" },
+    { key: "aura_gummy", name: "Aura (Gummy)", img: "images/aura_gummy.webp" },
+    { key: "aura_galaxy", name: "Aura (Galaxy)", img: "images/aura_galaxy.webp" },
+    { key: "aura_gem", name: "Aura (Gem)", img: "images/aura_gem.webp" },
+    { key: "zeropoint_base", name: "Punto Cero", img: "images/zeropoint_base.webp" },
+    { key: "zeropoint_gold", name: "Punto Cero (Gold)", img: "images/zeropoint_gold.webp" },
+    { key: "zeropoint_gummy", name: "Punto Cero (Gummy)", img: "images/zeropoint_gummy.webp" },
+    { key: "zeropoint_galaxy", name: "Punto Cero (Galaxy)", img: "images/zeropoint_galaxy.webp" },
+    { key: "zeropoint_holofoil", name: "Punto Cero (Holofoil)", img: "images/zeropoint_holofoil.webp" },
+    { key: "zeropoint_gem", name: "Punto Cero (Gem)", img: "images/zeropoint_gem.webp" }
+  ];
+  var TOTAL = SPRITE_DATA.length;
+
+  var sprites = [];
+  var cardImageCache = {};
+  var editingIndex = -1;
+  var currentStatus = "mystery";
+  var currentLevel = 1;
+  var activeFilter = "all";
+  var saveTimer = null;
+  var selectMode = false;
+  var selected = new Set();
+  var lastClickedPos = -1;
+  var currentOrder = [];
+
+  function defaultSprites() {
+    return SPRITE_DATA.map(function (d, i) {
+      return {
+        id: i + 1,
+        key: d.key,
+        name: d.name,
+        img: d.img,
+        status: "locked",
+        level: 1,
+        cost: null
+      };
+    });
+  }
+
+  function preloadCardImages() {
+    SPRITE_DATA.forEach(function (d) {
+      var im = new Image();
+      im.src = d.img;
+      cardImageCache[d.img] = im;
+    });
+  }
+
+  function ensureImagesLoaded(cb) {
+    var pending = SPRITE_DATA.filter(function (d) {
+      var im = cardImageCache[d.img];
+      return !im || !im.complete;
+    });
+    if (pending.length === 0) { cb(); return; }
+    var remaining = pending.length;
+    pending.forEach(function (d) {
+      var im = cardImageCache[d.img] || new Image();
+      cardImageCache[d.img] = im;
+      function done() { remaining--; if (remaining <= 0) cb(); }
+      im.onload = done;
+      im.onerror = done;
+      im.src = d.img;
+    });
+  }
+
+  function generateCard() {
+    var cols = 8;
+    var cell = 110;
+    var gap = 10;
+    var headerH = 86;
+    var footerH = 30;
+    var rows = Math.ceil(TOTAL / cols);
+    var width = cols * cell + (cols + 1) * gap;
+    var height = headerH + rows * cell + (rows + 1) * gap + footerH;
+
+    var canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    var ctx = canvas.getContext("2d");
+
+    var bgGrad = ctx.createLinearGradient(0, 0, 0, height);
+    bgGrad.addColorStop(0, "#0d1430");
+    bgGrad.addColorStop(1, "#070b18");
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, width, height);
+
+    var collected = sprites.filter(function (s) { return s.status === "collected"; }).length;
+    ctx.fillStyle = "#e8ecff";
+    ctx.font = "bold 30px 'Segoe UI', sans-serif";
+    ctx.fillText("SPRITEDECK", gap, 36);
+    ctx.fillStyle = "#8b93b8";
+    ctx.font = "600 18px 'Segoe UI', sans-serif";
+    ctx.fillText(collected + " / " + TOTAL + " coleccionados", gap, 64);
+
+    sprites.forEach(function (s, i) {
+      var col = i % cols;
+      var row = Math.floor(i / cols);
+      var x = gap + col * (cell + gap);
+      var y = headerH + gap + row * (cell + gap);
+
+      ctx.save();
+      ctx.fillStyle = "rgba(255,255,255,0.04)";
+      ctx.fillRect(x, y, cell, cell);
+      if (s.status !== "collected") {
+        ctx.filter = "grayscale(1) brightness(0.45)";
+      }
+      var imageEl = cardImageCache[s.img];
+      if (imageEl && imageEl.complete && imageEl.naturalWidth > 0) {
+        var pad = 8;
+        ctx.drawImage(imageEl, x + pad, y + pad, cell - pad * 2, cell - pad * 2);
+      }
+      ctx.restore();
+
+      ctx.font = "bold 13px sans-serif";
+      if (s.status === "collected") {
+        ctx.fillStyle = s.level >= 5 ? "#ffe27a" : "#ffb347";
+        ctx.fillText("Lvl " + s.level, x + 6, y + cell - 8);
+      } else {
+        ctx.fillStyle = "#55607a";
+        ctx.fillText("🔒", x + 6, y + cell - 8);
+      }
+    });
+
+    ctx.fillStyle = "#55607a";
+    ctx.font = "12px sans-serif";
+    ctx.fillText("SpriteDeck Tracker", gap, height - 10);
+
+    canvas.toBlob(function (blob) {
+      if (!blob) { toast("No se pudo generar la imagen"); return; }
+      var filename = "spritedeck-" + collected + "-" + TOTAL + ".png";
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 3000);
+      toast("Tarjeta descargada");
+    }, "image/png");
+  }
+
+  function toast(msg) {
+    var t = document.getElementById("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(t._h);
+    t._h = setTimeout(function () { t.classList.remove("show"); }, 2200);
+  }
+
+  function debouncedSave() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(persist, 450);
+  }
+
+  function persist() {
+    try { localStorage.setItem(LS_KEY, JSON.stringify(sprites)); } catch (e) {}
+    refreshBackupArea();
+  }
+
+  function refreshBackupArea() {
+    var ta = document.getElementById("backupArea");
+    ta.value = JSON.stringify(sprites);
+  }
+
+  function matchesFilter(s) {
+    if (activeFilter === "all") return true;
+    return s.status === activeFilter;
+  }
+
+  function matchesSearch(s, q) {
+    if (!q) return true;
+    return s.name.toLowerCase().indexOf(q) !== -1;
+  }
+
+  function sortedIndices() {
+    var idx = sprites.map(function (_, i) { return i; });
+    var mode = document.getElementById("sortSelect").value;
+    var order = { collected: 0, locked: 1, mystery: 2 };
+    if (mode === "name") {
+      idx.sort(function (a, b) { return sprites[a].name.localeCompare(sprites[b].name); });
+    } else if (mode === "status") {
+      idx.sort(function (a, b) { return order[sprites[a].status] - order[sprites[b].status]; });
+    } else if (mode === "level") {
+      idx.sort(function (a, b) {
+        var la = sprites[a].status === "collected" ? sprites[a].level : -1;
+        var lb = sprites[b].status === "collected" ? sprites[b].level : -1;
+        return lb - la;
+      });
+    } else if (mode === "cost") {
+      idx.sort(function (a, b) {
+        var ca = sprites[a].cost == null ? Infinity : sprites[a].cost;
+        var cb = sprites[b].cost == null ? Infinity : sprites[b].cost;
+        return ca - cb;
+      });
+    }
+    return idx;
+  }
+
+  function render() {
+    var grid = document.getElementById("grid");
+    var q = document.getElementById("searchInput").value.trim().toLowerCase();
+    var indices = sortedIndices().filter(function (i) {
+      return matchesFilter(sprites[i]) && matchesSearch(sprites[i], q);
+    });
+    currentOrder = indices;
+
+    grid.innerHTML = "";
+    document.getElementById("emptyMsg").style.display = indices.length ? "none" : "block";
+
+    indices.forEach(function (i, pos) {
+      var s = sprites[i];
+      var card = document.createElement("div");
+      card.className = "card " + s.status + (s.status === "collected" ? " lvl" + s.level : "");
+      card.setAttribute("data-idx", i);
+      if (selectMode) {
+        card.classList.add("select-mode");
+        if (selected.has(i)) card.classList.add("selected");
+      }
+
+      var iconWrap = document.createElement("div");
+      iconWrap.className = "icon-wrap";
+      var img = document.createElement("img");
+      img.src = s.img;
+      img.alt = s.name;
+      img.loading = "lazy";
+      iconWrap.appendChild(img);
+      card.appendChild(iconWrap);
+
+      if (selectMode) {
+        var mark = document.createElement("div");
+        mark.className = "check-mark";
+        mark.textContent = "✓";
+        card.appendChild(mark);
+      }
+
+      var row = document.createElement("div");
+      row.className = "badge-row";
+      if (s.status === "collected") {
+        var lvlB = document.createElement("span");
+        lvlB.className = "lvl-badge" + (s.level >= 5 ? " lvl5" : "");
+        lvlB.textContent = "👑 Lvl " + s.level;
+        row.appendChild(lvlB);
+      } else if (s.status === "locked" && s.cost != null) {
+        var costB = document.createElement("span");
+        costB.className = "cost-badge";
+        costB.textContent = "🪙 " + s.cost.toLocaleString("es-ES");
+        row.appendChild(costB);
+      } else {
+        var dashB = document.createElement("span");
+        dashB.className = "cost-badge";
+        dashB.textContent = s.status === "locked" ? "🪙 ?" : "";
+        row.appendChild(dashB);
+      }
+      card.appendChild(row);
+
+      var nameTag = document.createElement("div");
+      nameTag.className = "name-tag";
+      nameTag.textContent = s.name;
+      card.appendChild(nameTag);
+
+      card.addEventListener("click", function (e) {
+        if (selectMode) {
+          toggleSelect(i, pos, e.shiftKey);
+        } else {
+          openEditor(i);
+        }
+      });
+      grid.appendChild(card);
+    });
+
+    var collected = sprites.filter(function (s) { return s.status === "collected"; }).length;
+    document.getElementById("collCount").textContent = collected;
+    document.getElementById("progressFill").style.width = (collected / TOTAL * 100) + "%";
+
+    var bulkBar = document.getElementById("bulkBar");
+    document.getElementById("bulkCount").textContent = selected.size + " seleccionadas";
+    bulkBar.style.display = (selectMode && selected.size > 0) ? "flex" : "none";
+  }
+
+  function openEditor(i) {
+    editingIndex = i;
+    var s = sprites[i];
+    currentStatus = s.status;
+    currentLevel = s.level || 1;
+    document.getElementById("editorTitle").textContent = "Editar " + s.name;
+    document.getElementById("fieldName").value = s.name;
+    document.getElementById("fieldCost").value = s.cost != null ? s.cost : "";
+    applyStatusUI();
+    document.getElementById("editorOverlay").classList.add("show");
+  }
+
+  function closeEditor() {
+    document.getElementById("editorOverlay").classList.remove("show");
+    editingIndex = -1;
+  }
+
+  function applyStatusUI() {
+    document.querySelectorAll("#editorModal .status-btns button").forEach(function (b) {
+      b.classList.toggle("sel", b.getAttribute("data-status") === currentStatus);
+    });
+    document.querySelectorAll("#editorModal .level-btns button").forEach(function (b) {
+      b.classList.toggle("sel", Number(b.getAttribute("data-level")) === currentLevel);
+    });
+    document.getElementById("levelField").style.display = currentStatus === "collected" ? "block" : "none";
+    document.getElementById("costField").style.display = currentStatus === "locked" ? "block" : "none";
+  }
+
+  function saveEditor() {
+    if (editingIndex < 0) return;
+    var s = sprites[editingIndex];
+    var nameVal = document.getElementById("fieldName").value.trim();
+    s.name = nameVal || s.name;
+    s.status = currentStatus;
+    s.level = currentStatus === "collected" ? currentLevel : s.level;
+    if (currentStatus === "locked") {
+      var costVal = document.getElementById("fieldCost").value;
+      s.cost = costVal === "" ? null : Math.max(0, parseInt(costVal, 10) || 0);
+    }
+    closeEditor();
+    render();
+    debouncedSave();
+    toast("Guardado");
+  }
+
+  function showConfirm(text, onOk) {
+    document.getElementById("confirmText").textContent = text;
+    var overlay = document.getElementById("confirmOverlay");
+    overlay.classList.add("show");
+    var ok = document.getElementById("confirmOkBtn");
+    var cancel = document.getElementById("confirmCancelBtn");
+    function cleanup() {
+      overlay.classList.remove("show");
+      ok.removeEventListener("click", okHandler);
+      cancel.removeEventListener("click", cancelHandler);
+    }
+    function okHandler() { cleanup(); onOk(); }
+    function cancelHandler() { cleanup(); }
+    ok.addEventListener("click", okHandler);
+    cancel.addEventListener("click", cancelHandler);
+  }
+
+  function toggleSelect(absIdx, pos, shiftKey) {
+    if (shiftKey && lastClickedPos >= 0) {
+      var start = Math.min(lastClickedPos, pos);
+      var end = Math.max(lastClickedPos, pos);
+      for (var p = start; p <= end; p++) {
+        selected.add(currentOrder[p]);
+      }
+    } else {
+      if (selected.has(absIdx)) selected.delete(absIdx);
+      else selected.add(absIdx);
+    }
+    lastClickedPos = pos;
+    render();
+  }
+
+  function clearBulkExtra() {
+    var extra = document.getElementById("bulkExtra");
+    extra.innerHTML = "";
+    extra.style.display = "none";
+  }
+
+  function applyBulk(status, extra) {
+    selected.forEach(function (i) {
+      var s = sprites[i];
+      s.status = status;
+      if (status === "collected" && extra && extra.level) s.level = extra.level;
+      if (status === "locked" && extra && extra.cost != null) s.cost = extra.cost;
+    });
+    var n = selected.size;
+    selected.clear();
+    clearBulkExtra();
+    render();
+    persist();
+    toast(n + " sprites actualizados");
+  }
+
+  function showBulkExtraLevel() {
+    var extra = document.getElementById("bulkExtra");
+    extra.innerHTML = "";
+    [1, 2, 3, 4, 5].forEach(function (lvl) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "lvl-pick";
+      b.textContent = "Lvl " + lvl;
+      b.addEventListener("click", function () { applyBulk("collected", { level: lvl }); });
+      extra.appendChild(b);
+    });
+    extra.style.display = "flex";
+  }
+
+  function showBulkExtraCost() {
+    var extra = document.getElementById("bulkExtra");
+    extra.innerHTML = "";
+    var input = document.createElement("input");
+    input.type = "number";
+    input.min = "0";
+    input.step = "50";
+    input.placeholder = "costo en monedas";
+    extra.appendChild(input);
+    var apply = document.createElement("button");
+    apply.type = "button";
+    apply.className = "apply-btn";
+    apply.textContent = "Aplicar";
+    apply.addEventListener("click", function () {
+      var val = parseInt(input.value, 10);
+      applyBulk("locked", { cost: isNaN(val) ? null : Math.max(0, val) });
+    });
+    extra.appendChild(apply);
+    extra.style.display = "flex";
+  }
+
+  function wireStatic() {
+    document.getElementById("searchInput").addEventListener("input", render);
+    document.getElementById("sortSelect").addEventListener("change", render);
+
+    document.getElementById("filterChips").addEventListener("click", function (e) {
+      var chip = e.target.closest(".chip");
+      if (!chip) return;
+      document.querySelectorAll("#filterChips .chip").forEach(function (c) { c.classList.remove("active"); });
+      chip.classList.add("active");
+      activeFilter = chip.getAttribute("data-filter");
+      render();
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", function () {
+      showConfirm("Esto borra el progreso de los 59 espíritus y no se puede deshacer. ¿Seguro?", function () {
+        sprites = defaultSprites();
+        render();
+        persist();
+        toast("Progreso reiniciado");
+      });
+    });
+
+    document.querySelectorAll("#editorModal .status-btns button").forEach(function (b) {
+      b.addEventListener("click", function () {
+        currentStatus = b.getAttribute("data-status");
+        applyStatusUI();
+      });
+    });
+    document.querySelectorAll("#editorModal .level-btns button").forEach(function (b) {
+      b.addEventListener("click", function () {
+        currentLevel = Number(b.getAttribute("data-level"));
+        applyStatusUI();
+      });
+    });
+
+    document.getElementById("saveBtn").addEventListener("click", saveEditor);
+    document.getElementById("cancelBtn").addEventListener("click", closeEditor);
+    document.getElementById("editorOverlay").addEventListener("click", function (e) {
+      if (e.target.id === "editorOverlay") closeEditor();
+    });
+
+    document.getElementById("copyBackupBtn").addEventListener("click", function () {
+      refreshBackupArea();
+      try {
+        navigator.clipboard.writeText(document.getElementById("backupArea").value);
+        toast("JSON copiado");
+      } catch (e) {
+        toast("No se pudo copiar");
+      }
+    });
+
+    document.getElementById("importBackupBtn").addEventListener("click", function () {
+      var raw = document.getElementById("backupArea").value;
+      try {
+        var parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed) || parsed.length === 0) throw new Error("bad shape");
+        showConfirm("Vas a reemplazar tu progreso actual con este JSON. ¿Seguro?", function () {
+          sprites = parsed.slice(0, TOTAL);
+          while (sprites.length < TOTAL) {
+            sprites.push(defaultSprites()[sprites.length]);
+          }
+          render();
+          persist();
+          toast("Importado");
+        });
+      } catch (e) {
+        toast("JSON inválido");
+      }
+    });
+
+    document.getElementById("selectModeBtn").addEventListener("click", function () {
+      selectMode = !selectMode;
+      this.textContent = selectMode ? "Selección múltiple: ON" : "Selección múltiple";
+      this.classList.toggle("on", selectMode);
+      if (!selectMode) {
+        selected.clear();
+        lastClickedPos = -1;
+        clearBulkExtra();
+      }
+      render();
+    });
+
+    document.getElementById("cardBtn").addEventListener("click", function () {
+      toast("Generando tarjeta...");
+      ensureImagesLoaded(generateCard);
+    });
+
+    document.getElementById("bulkActionsRow").addEventListener("click", function (e) {
+      var btn = e.target.closest("button[data-bulk]");
+      if (!btn) return;
+      var action = btn.getAttribute("data-bulk");
+      if (action === "mystery") {
+        applyBulk("mystery", null);
+      } else if (action === "locked") {
+        showBulkExtraCost();
+      } else if (action === "collected") {
+        showBulkExtraLevel();
+      }
+    });
+
+    document.getElementById("selectAllVisibleBtn").addEventListener("click", function () {
+      currentOrder.forEach(function (i) { selected.add(i); });
+      render();
+    });
+
+    document.getElementById("clearSelectionBtn").addEventListener("click", function () {
+      selected.clear();
+      clearBulkExtra();
+      render();
+    });
+  }
+
+  function loadLocal() {
+    try {
+      var raw = localStorage.getItem(LS_KEY);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length === TOTAL) return parsed;
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  document.addEventListener("DOMContentLoaded", function () {
+    sprites = loadLocal() || defaultSprites();
+    preloadCardImages();
+    wireStatic();
+    render();
+    refreshBackupArea();
+  });
+})();
+</script>
+</body>
+</html>
