@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>SpriteDeck Tracker — Fortnite</title>
-<meta name="description" content="Rastreador visual de los 59 espíritus (SpriteDeck) actuales de Fortnite: los 21 nuevos del Capítulo 8 Temporada 1 (Fortnite Infinite) más 38 que volvieron (unvaulted) de la Temporada 3 Fugitivos, con imágenes reales. Marca cada uno como Bloqueado o Coleccionado, anota su nivel, y descarga una tarjeta de tu progreso para compartir.">
+<meta name="description" content="Rastreador visual de los 59 espíritus (SpriteDeck) actuales de Fortnite: los 21 nuevos del Capítulo 8 Temporada 1 (Fortnite Infinite) más 38 que volvieron (unvaulted) de la Temporada 3 Fugitivos, con imágenes reales. Marca cada uno como Bloqueado o Coleccionado, anota su nivel, y descarga una tarjeta de tu progreso para compartir. Available in English too.">
 <style>
   :root {
     --bg1: #070b18;
@@ -61,6 +61,11 @@
     font-size: 12.5px;
     color: var(--muted);
   }
+  .top-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
   .sync-pill {
     font-size: 11.5px;
     color: var(--muted);
@@ -70,6 +75,18 @@
     border-radius: 999px;
     white-space: nowrap;
   }
+  .lang-btn {
+    border: 1px solid var(--panel-border);
+    background: var(--panel);
+    color: var(--text);
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .lang-btn:hover { border-color: var(--accent2); }
   .progress-card {
     background: var(--panel);
     border: 1px solid var(--panel-border);
@@ -516,15 +533,18 @@
   <header class="top">
     <div class="brand">
       <span class="logo">SPRITEDECK</span>
-      <span class="sub">Fortnite Infinite · Cap. 8 T.1 + Unvaulted T.3</span>
+      <span class="sub" id="subtitleText">Fortnite Infinite · Cap. 8 T.1 + Unvaulted T.3</span>
     </div>
-    <span class="sync-pill" id="syncPill">💾 Guardado en este navegador</span>
+    <div class="top-right">
+      <span class="sync-pill" id="syncPill">💾 Guardado en este navegador</span>
+      <button type="button" class="lang-btn" id="langBtn">EN</button>
+    </div>
   </header>
 
   <div class="progress-card">
     <div class="progress-top">
-      <span>Toca una carta para editarla</span>
-      <b><span id="collCount">0</span>/59 coleccionadas</b>
+      <span id="tapHintText">Toca una carta para editarla</span>
+      <b><span id="collCount">0</span>/59 <span id="collSuffix">coleccionadas</span></b>
     </div>
     <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
   </div>
@@ -532,17 +552,17 @@
   <div class="controls">
     <input type="search" id="searchInput" placeholder="Buscar sprite por nombre...">
     <select id="sortSelect">
-      <option value="order">Orden original</option>
-      <option value="name">Nombre (A-Z)</option>
-      <option value="status">Estado</option>
-      <option value="level">Nivel (mayor primero)</option>
-      <option value="cost">Costo (menor primero)</option>
+      <option value="order" id="optOrder">Orden original</option>
+      <option value="name" id="optName">Nombre (A-Z)</option>
+      <option value="status" id="optStatus">Estado</option>
+      <option value="level" id="optLevel">Nivel (mayor primero)</option>
+      <option value="cost" id="optCost">Costo (menor primero)</option>
     </select>
     <div class="chip-group" id="filterChips">
-      <span class="chip active" data-filter="all">Todas</span>
-      <span class="chip" data-filter="collected">Coleccionadas</span>
-      <span class="chip" data-filter="locked">Bloqueadas</span>
-      <span class="chip" data-filter="mystery">Misterio</span>
+      <span class="chip active" data-filter="all" id="chipAll">Todas</span>
+      <span class="chip" data-filter="collected" id="chipCollected">Coleccionadas</span>
+      <span class="chip" data-filter="locked" id="chipLocked">Bloqueadas</span>
+      <span class="chip" data-filter="mystery" id="chipMystery">Misterio</span>
     </div>
     <button class="toolbtn" id="resetBtn">Reiniciar todo</button>
     <button class="toolbtn" id="selectModeBtn">Selección múltiple</button>
@@ -553,7 +573,7 @@
   <div class="empty-msg" id="emptyMsg" style="display:none;">No hay sprites que coincidan con el filtro.</div>
 
   <details class="backup-panel">
-    <summary>Copia de seguridad manual (exportar / importar)</summary>
+    <summary id="backupSummaryText">Copia de seguridad manual (exportar / importar)</summary>
     <textarea id="backupArea" readonly></textarea>
     <div class="backup-row">
       <button class="toolbtn" id="copyBackupBtn">Copiar JSON</button>
@@ -566,9 +586,9 @@
   <div class="bulkbar-inner">
     <span id="bulkCount">0 seleccionadas</span>
     <div class="bulk-actions" id="bulkActionsRow">
-      <button type="button" data-bulk="mystery">Misterio</button>
-      <button type="button" data-bulk="locked">Bloqueada</button>
-      <button type="button" data-bulk="collected">Coleccionada</button>
+      <button type="button" data-bulk="mystery" id="bulkMysteryBtn">Misterio</button>
+      <button type="button" data-bulk="locked" id="bulkLockedBtn">Bloqueada</button>
+      <button type="button" data-bulk="collected" id="bulkCollectedBtn">Coleccionada</button>
     </div>
     <div class="bulk-extra" id="bulkExtra" style="display:none;"></div>
     <div class="bulk-tools">
@@ -582,19 +602,19 @@
   <div class="modal" id="editorModal">
     <h3 id="editorTitle">Editar sprite</h3>
     <div class="field">
-      <label>Nombre</label>
+      <label id="fieldNameLabel">Nombre</label>
       <input type="text" id="fieldName" maxlength="40">
     </div>
     <div class="field">
-      <label>Estado</label>
+      <label id="fieldStatusLabel">Estado</label>
       <div class="status-btns">
-        <button type="button" data-status="mystery">Misterio</button>
-        <button type="button" data-status="locked">Bloqueada</button>
-        <button type="button" data-status="collected">Coleccionada</button>
+        <button type="button" data-status="mystery" id="statusMysteryBtn">Misterio</button>
+        <button type="button" data-status="locked" id="statusLockedBtn">Bloqueada</button>
+        <button type="button" data-status="collected" id="statusCollectedBtn">Coleccionada</button>
       </div>
     </div>
     <div class="field" id="levelField">
-      <label>Nivel</label>
+      <label id="fieldLevelLabel">Nivel</label>
       <div class="level-btns">
         <button type="button" data-level="1">1</button>
         <button type="button" data-level="2">2</button>
@@ -604,7 +624,7 @@
       </div>
     </div>
     <div class="field" id="costField">
-      <label>Costo en monedas</label>
+      <label id="fieldCostLabel">Costo en monedas</label>
       <input type="number" id="fieldCost" min="0" step="50" placeholder="ej. 1500">
     </div>
     <div class="modal-actions">
@@ -631,69 +651,193 @@
   "use strict";
 
   var LS_KEY = "spritedeck-progress-v3";
+  var LANG_KEY = "spritedeck-lang-v1";
+
+  var STRINGS = {
+    es: {
+      subtitle: "Fortnite Infinite · Cap. 8 T.1 + Unvaulted T.3",
+      savedPill: "💾 Guardado en este navegador",
+      tapHint: "Toca una carta para editarla",
+      cardHeaderCollected: "coleccionadas",
+      searchPlaceholder: "Buscar sprite por nombre...",
+      sortOrder: "Orden original",
+      sortName: "Nombre (A-Z)",
+      sortStatus: "Estado",
+      sortLevel: "Nivel (mayor primero)",
+      sortCost: "Costo (menor primero)",
+      filterAll: "Todas",
+      filterCollected: "Coleccionadas",
+      filterLocked: "Bloqueadas",
+      filterMystery: "Misterio",
+      resetBtn: "Reiniciar todo",
+      selectModeBtn: "Selección múltiple",
+      selectModeOn: "Selección múltiple: ON",
+      cardBtn: "📸 Tarjeta de progreso",
+      emptyMsg: "No hay sprites que coincidan con el filtro.",
+      backupSummary: "Copia de seguridad manual (exportar / importar)",
+      copyBackupBtn: "Copiar JSON",
+      importBackupBtn: "Importar desde el cuadro de texto",
+      selectedSuffix: "seleccionadas",
+      bulkMystery: "Misterio",
+      bulkLocked: "Bloqueada",
+      bulkCollected: "Coleccionada",
+      selectAllVisibleBtn: "Seleccionar visibles",
+      clearSelectionBtn: "Vaciar selección",
+      editTitlePrefix: "Editar ",
+      fieldNameLabel: "Nombre",
+      fieldStatusLabel: "Estado",
+      statusMystery: "Misterio",
+      statusLocked: "Bloqueada",
+      statusCollected: "Coleccionada",
+      fieldLevelLabel: "Nivel",
+      fieldCostLabel: "Costo en monedas",
+      costPlaceholder: "ej. 1500",
+      cancelBtn: "Cancelar",
+      saveBtn: "Guardar",
+      confirmCancelBtn: "Cancelar",
+      confirmResetBtn: "Reiniciar",
+      confirmResetText: "Esto borra el progreso de los 59 espíritus y no se puede deshacer. ¿Seguro?",
+      confirmImportText: "Vas a reemplazar tu progreso actual con este JSON. ¿Seguro?",
+      toastSaved: "Guardado",
+      toastReset: "Progreso reiniciado",
+      toastCopied: "JSON copiado",
+      toastCopyFail: "No se pudo copiar",
+      toastImported: "Importado",
+      toastInvalidJson: "JSON inválido",
+      toastGenerating: "Generando tarjeta...",
+      toastCardDownloaded: "Tarjeta descargada",
+      toastCardFail: "No se pudo generar la imagen",
+      toastUpdated: function (n) { return n + " sprites actualizados"; },
+      costPickPlaceholder: "costo en monedas",
+      applyBtn: "Aplicar",
+      cardSubtitle: "coleccionados",
+      locale: "es-ES"
+    },
+    en: {
+      subtitle: "Fortnite Infinite · Ch.8 S.1 + Unvaulted S.3",
+      savedPill: "💾 Saved in this browser",
+      tapHint: "Tap a card to edit it",
+      cardHeaderCollected: "collected",
+      searchPlaceholder: "Search sprite by name...",
+      sortOrder: "Original order",
+      sortName: "Name (A-Z)",
+      sortStatus: "Status",
+      sortLevel: "Level (highest first)",
+      sortCost: "Cost (lowest first)",
+      filterAll: "All",
+      filterCollected: "Collected",
+      filterLocked: "Locked",
+      filterMystery: "Mystery",
+      resetBtn: "Reset all",
+      selectModeBtn: "Multi-select",
+      selectModeOn: "Multi-select: ON",
+      cardBtn: "📸 Progress card",
+      emptyMsg: "No sprites match this filter.",
+      backupSummary: "Manual backup (export / import)",
+      copyBackupBtn: "Copy JSON",
+      importBackupBtn: "Import from text box",
+      selectedSuffix: "selected",
+      bulkMystery: "Mystery",
+      bulkLocked: "Locked",
+      bulkCollected: "Collected",
+      selectAllVisibleBtn: "Select visible",
+      clearSelectionBtn: "Clear selection",
+      editTitlePrefix: "Edit ",
+      fieldNameLabel: "Name",
+      fieldStatusLabel: "Status",
+      statusMystery: "Mystery",
+      statusLocked: "Locked",
+      statusCollected: "Collected",
+      fieldLevelLabel: "Level",
+      fieldCostLabel: "Cost in coins",
+      costPlaceholder: "e.g. 1500",
+      cancelBtn: "Cancel",
+      saveBtn: "Save",
+      confirmCancelBtn: "Cancel",
+      confirmResetBtn: "Reset",
+      confirmResetText: "This erases progress for all 59 spirits and cannot be undone. Are you sure?",
+      confirmImportText: "This will replace your current progress with this JSON. Are you sure?",
+      toastSaved: "Saved",
+      toastReset: "Progress reset",
+      toastCopied: "JSON copied",
+      toastCopyFail: "Could not copy",
+      toastImported: "Imported",
+      toastInvalidJson: "Invalid JSON",
+      toastGenerating: "Generating card...",
+      toastCardDownloaded: "Card downloaded",
+      toastCardFail: "Could not generate the image",
+      toastUpdated: function (n) { return n + " sprites updated"; },
+      costPickPlaceholder: "cost in coins",
+      applyBtn: "Apply",
+      cardSubtitle: "collected",
+      locale: "en-US"
+    }
+  };
+
   var SPRITE_DATA = [
-    { key: "fin_base", name: "Aleta (Base)", img: "images/fin_base.webp" },
-    { key: "fin_infinite", name: "Aleta (Infinite)", img: "images/fin_infinite.webp" },
-    { key: "nox_base", name: "Nox (Base)", img: "images/nox_base.webp" },
-    { key: "nox_infinite", name: "Nox (Infinite)", img: "images/nox_infinite.webp" },
-    { key: "nox_outoftime", name: "Nox (Out of Time)", img: "images/nox_outoftime.webp" },
-    { key: "cammo_base", name: "Comando (Base)", img: "images/cammo_base.webp" },
-    { key: "cammo_infinite", name: "Comando (Infinite)", img: "images/cammo_infinite.webp" },
-    { key: "dirk_base", name: "Bandido (Base)", img: "images/dirk_base.webp" },
-    { key: "dirk_infinite", name: "Bandido (Infinite)", img: "images/dirk_infinite.webp" },
-    { key: "burdie_base", name: "Burdie (Base)", img: "images/burdie_base.webp" },
-    { key: "burdie_infinite", name: "Burdie (Infinite)", img: "images/burdie_infinite.webp" },
-    { key: "durrry_base", name: "Durry (Base)", img: "images/durrry_base.webp" },
-    { key: "durrry_infinite", name: "Durry (Infinite)", img: "images/durrry_infinite.webp" },
-    { key: "maddival_base", name: "Paladín (Base)", img: "images/maddival_base.webp" },
-    { key: "maddival_infinite", name: "Paladín (Infinite)", img: "images/maddival_infinite.webp" },
-    { key: "specks_base", name: "Motita (Base)", img: "images/specks_base.webp" },
-    { key: "specks_infinite", name: "Motita (Infinite)", img: "images/specks_infinite.webp" },
-    { key: "stitchup_base", name: "Cirujano (Base)", img: "images/stitchup_base.webp" },
-    { key: "stitchup_infinite", name: "Cirujano (Infinite)", img: "images/stitchup_infinite.webp" },
-    { key: "fixem_base", name: "Mecánico (Base)", img: "images/fixem_base.webp" },
-    { key: "fixem_infinite", name: "Mecánico (Infinite)", img: "images/fixem_infinite.webp" },
-    { key: "water_base", name: "Agua", img: "images/water_base.webp" },
-    { key: "water_gold", name: "Agua (Gold)", img: "images/water_gold.webp" },
-    { key: "water_quack", name: "Agua (Quack)", img: "images/water_quack.webp" },
-    { key: "water_gummy", name: "Agua (Gummy)", img: "images/water_gummy.webp" },
-    { key: "water_galaxy", name: "Agua (Galaxy)", img: "images/water_galaxy.webp" },
-    { key: "water_gem", name: "Agua (Gem)", img: "images/water_gem.webp" },
-    { key: "water_holofoil", name: "Agua (Holofoil)", img: "images/water_holofoil.webp" },
-    { key: "ghost_base", name: "Fantasma", img: "images/ghost_base.webp" },
-    { key: "ghost_gold", name: "Fantasma (Gold)", img: "images/ghost_gold.webp" },
-    { key: "ghost_gummy", name: "Fantasma (Gummy)", img: "images/ghost_gummy.webp" },
-    { key: "ghost_galaxy", name: "Fantasma (Galaxy)", img: "images/ghost_galaxy.webp" },
-    { key: "ghost_holofoil", name: "Fantasma (Holofoil)", img: "images/ghost_holofoil.webp" },
-    { key: "peekypeely_base", name: "Peeky Peely", img: "images/peekypeely_base.webp" },
-    { key: "peekypeely_gold", name: "Peeky Peely (Gold)", img: "images/peekypeely_gold.webp" },
-    { key: "peekypeely_gummy", name: "Peeky Peely (Gummy)", img: "images/peekypeely_gummy.webp" },
-    { key: "peekypeely_galaxy", name: "Peeky Peely (Galaxy)", img: "images/peekypeely_galaxy.webp" },
-    { key: "peekypeely_holofoil", name: "Peeky Peely (Holofoil)", img: "images/peekypeely_holofoil.webp" },
-    { key: "air_base", name: "Aire", img: "images/air_base.webp" },
-    { key: "air_gold", name: "Aire (Gold)", img: "images/air_gold.webp" },
-    { key: "air_gummy", name: "Aire (Gummy)", img: "images/air_gummy.webp" },
-    { key: "air_galaxy", name: "Aire (Galaxy)", img: "images/air_galaxy.webp" },
-    { key: "air_holofoil", name: "Aire (Holofoil)", img: "images/air_holofoil.webp" },
-    { key: "seven_base", name: "Siete", img: "images/seven_base.webp" },
-    { key: "seven_gold", name: "Siete (Gold)", img: "images/seven_gold.webp" },
-    { key: "seven_gummy", name: "Siete (Gummy)", img: "images/seven_gummy.webp" },
-    { key: "seven_galaxy", name: "Siete (Galaxy)", img: "images/seven_galaxy.webp" },
-    { key: "seven_holofoil", name: "Siete (Holofoil)", img: "images/seven_holofoil.webp" },
-    { key: "aura_base", name: "Aura", img: "images/aura_base.webp" },
-    { key: "aura_gold", name: "Aura (Gold)", img: "images/aura_gold.webp" },
-    { key: "aura_gummy", name: "Aura (Gummy)", img: "images/aura_gummy.webp" },
-    { key: "aura_galaxy", name: "Aura (Galaxy)", img: "images/aura_galaxy.webp" },
-    { key: "aura_gem", name: "Aura (Gem)", img: "images/aura_gem.webp" },
-    { key: "zeropoint_base", name: "Punto Cero", img: "images/zeropoint_base.webp" },
-    { key: "zeropoint_gold", name: "Punto Cero (Gold)", img: "images/zeropoint_gold.webp" },
-    { key: "zeropoint_gummy", name: "Punto Cero (Gummy)", img: "images/zeropoint_gummy.webp" },
-    { key: "zeropoint_galaxy", name: "Punto Cero (Galaxy)", img: "images/zeropoint_galaxy.webp" },
-    { key: "zeropoint_holofoil", name: "Punto Cero (Holofoil)", img: "images/zeropoint_holofoil.webp" },
-    { key: "zeropoint_gem", name: "Punto Cero (Gem)", img: "images/zeropoint_gem.webp" }
+    { key: "fin_base", name: "Aleta (Base)", nameEn: "Fin (Base)", img: "images/fin_base.webp" },
+    { key: "fin_infinite", name: "Aleta (Infinite)", nameEn: "Fin (Infinite)", img: "images/fin_infinite.webp" },
+    { key: "nox_base", name: "Nox (Base)", nameEn: "Nox (Base)", img: "images/nox_base.webp" },
+    { key: "nox_infinite", name: "Nox (Infinite)", nameEn: "Nox (Infinite)", img: "images/nox_infinite.webp" },
+    { key: "nox_outoftime", name: "Nox (Out of Time)", nameEn: "Nox (Out of Time)", img: "images/nox_outoftime.webp" },
+    { key: "cammo_base", name: "Comando (Base)", nameEn: "Cammo (Base)", img: "images/cammo_base.webp" },
+    { key: "cammo_infinite", name: "Comando (Infinite)", nameEn: "Cammo (Infinite)", img: "images/cammo_infinite.webp" },
+    { key: "dirk_base", name: "Bandido (Base)", nameEn: "Dirk (Base)", img: "images/dirk_base.webp" },
+    { key: "dirk_infinite", name: "Bandido (Infinite)", nameEn: "Dirk (Infinite)", img: "images/dirk_infinite.webp" },
+    { key: "burdie_base", name: "Burdie (Base)", nameEn: "Burdie (Base)", img: "images/burdie_base.webp" },
+    { key: "burdie_infinite", name: "Burdie (Infinite)", nameEn: "Burdie (Infinite)", img: "images/burdie_infinite.webp" },
+    { key: "durrry_base", name: "Durry (Base)", nameEn: "Durrr (Base)", img: "images/durrry_base.webp" },
+    { key: "durrry_infinite", name: "Durry (Infinite)", nameEn: "Durrr (Infinite)", img: "images/durrry_infinite.webp" },
+    { key: "maddival_base", name: "Paladín (Base)", nameEn: "Maddival (Base)", img: "images/maddival_base.webp" },
+    { key: "maddival_infinite", name: "Paladín (Infinite)", nameEn: "Maddival (Infinite)", img: "images/maddival_infinite.webp" },
+    { key: "specks_base", name: "Motita (Base)", nameEn: "Specks (Base)", img: "images/specks_base.webp" },
+    { key: "specks_infinite", name: "Motita (Infinite)", nameEn: "Specks (Infinite)", img: "images/specks_infinite.webp" },
+    { key: "stitchup_base", name: "Cirujano (Base)", nameEn: "Stitchup (Base)", img: "images/stitchup_base.webp" },
+    { key: "stitchup_infinite", name: "Cirujano (Infinite)", nameEn: "Stitchup (Infinite)", img: "images/stitchup_infinite.webp" },
+    { key: "fixem_base", name: "Mecánico (Base)", nameEn: "Fixem (Base)", img: "images/fixem_base.webp" },
+    { key: "fixem_infinite", name: "Mecánico (Infinite)", nameEn: "Fixem (Infinite)", img: "images/fixem_infinite.webp" },
+    { key: "water_base", name: "Agua", nameEn: "Water", img: "images/water_base.webp" },
+    { key: "water_gold", name: "Agua (Gold)", nameEn: "Water (Gold)", img: "images/water_gold.webp" },
+    { key: "water_quack", name: "Agua (Quack)", nameEn: "Water (Quack)", img: "images/water_quack.webp" },
+    { key: "water_gummy", name: "Agua (Gummy)", nameEn: "Water (Gummy)", img: "images/water_gummy.webp" },
+    { key: "water_galaxy", name: "Agua (Galaxy)", nameEn: "Water (Galaxy)", img: "images/water_galaxy.webp" },
+    { key: "water_gem", name: "Agua (Gem)", nameEn: "Water (Gem)", img: "images/water_gem.webp" },
+    { key: "water_holofoil", name: "Agua (Holofoil)", nameEn: "Water (Holofoil)", img: "images/water_holofoil.webp" },
+    { key: "ghost_base", name: "Fantasma", nameEn: "Ghost", img: "images/ghost_base.webp" },
+    { key: "ghost_gold", name: "Fantasma (Gold)", nameEn: "Ghost (Gold)", img: "images/ghost_gold.webp" },
+    { key: "ghost_gummy", name: "Fantasma (Gummy)", nameEn: "Ghost (Gummy)", img: "images/ghost_gummy.webp" },
+    { key: "ghost_galaxy", name: "Fantasma (Galaxy)", nameEn: "Ghost (Galaxy)", img: "images/ghost_galaxy.webp" },
+    { key: "ghost_holofoil", name: "Fantasma (Holofoil)", nameEn: "Ghost (Holofoil)", img: "images/ghost_holofoil.webp" },
+    { key: "peekypeely_base", name: "Peeky Peely", nameEn: "Peeky Peely", img: "images/peekypeely_base.webp" },
+    { key: "peekypeely_gold", name: "Peeky Peely (Gold)", nameEn: "Peeky Peely (Gold)", img: "images/peekypeely_gold.webp" },
+    { key: "peekypeely_gummy", name: "Peeky Peely (Gummy)", nameEn: "Peeky Peely (Gummy)", img: "images/peekypeely_gummy.webp" },
+    { key: "peekypeely_galaxy", name: "Peeky Peely (Galaxy)", nameEn: "Peeky Peely (Galaxy)", img: "images/peekypeely_galaxy.webp" },
+    { key: "peekypeely_holofoil", name: "Peeky Peely (Holofoil)", nameEn: "Peeky Peely (Holofoil)", img: "images/peekypeely_holofoil.webp" },
+    { key: "air_base", name: "Aire", nameEn: "Air", img: "images/air_base.webp" },
+    { key: "air_gold", name: "Aire (Gold)", nameEn: "Air (Gold)", img: "images/air_gold.webp" },
+    { key: "air_gummy", name: "Aire (Gummy)", nameEn: "Air (Gummy)", img: "images/air_gummy.webp" },
+    { key: "air_galaxy", name: "Aire (Galaxy)", nameEn: "Air (Galaxy)", img: "images/air_galaxy.webp" },
+    { key: "air_holofoil", name: "Aire (Holofoil)", nameEn: "Air (Holofoil)", img: "images/air_holofoil.webp" },
+    { key: "seven_base", name: "Siete", nameEn: "Seven", img: "images/seven_base.webp" },
+    { key: "seven_gold", name: "Siete (Gold)", nameEn: "Seven (Gold)", img: "images/seven_gold.webp" },
+    { key: "seven_gummy", name: "Siete (Gummy)", nameEn: "Seven (Gummy)", img: "images/seven_gummy.webp" },
+    { key: "seven_galaxy", name: "Siete (Galaxy)", nameEn: "Seven (Galaxy)", img: "images/seven_galaxy.webp" },
+    { key: "seven_holofoil", name: "Siete (Holofoil)", nameEn: "Seven (Holofoil)", img: "images/seven_holofoil.webp" },
+    { key: "aura_base", name: "Aura", nameEn: "Aura", img: "images/aura_base.webp" },
+    { key: "aura_gold", name: "Aura (Gold)", nameEn: "Aura (Gold)", img: "images/aura_gold.webp" },
+    { key: "aura_gummy", name: "Aura (Gummy)", nameEn: "Aura (Gummy)", img: "images/aura_gummy.webp" },
+    { key: "aura_galaxy", name: "Aura (Galaxy)", nameEn: "Aura (Galaxy)", img: "images/aura_galaxy.webp" },
+    { key: "aura_gem", name: "Aura (Gem)", nameEn: "Aura (Gem)", img: "images/aura_gem.webp" },
+    { key: "zeropoint_base", name: "Punto Cero", nameEn: "Zero Point", img: "images/zeropoint_base.webp" },
+    { key: "zeropoint_gold", name: "Punto Cero (Gold)", nameEn: "Zero Point (Gold)", img: "images/zeropoint_gold.webp" },
+    { key: "zeropoint_gummy", name: "Punto Cero (Gummy)", nameEn: "Zero Point (Gummy)", img: "images/zeropoint_gummy.webp" },
+    { key: "zeropoint_galaxy", name: "Punto Cero (Galaxy)", nameEn: "Zero Point (Galaxy)", img: "images/zeropoint_galaxy.webp" },
+    { key: "zeropoint_holofoil", name: "Punto Cero (Holofoil)", nameEn: "Zero Point (Holofoil)", img: "images/zeropoint_holofoil.webp" },
+    { key: "zeropoint_gem", name: "Punto Cero (Gem)", nameEn: "Zero Point (Gem)", img: "images/zeropoint_gem.webp" }
   ];
   var TOTAL = SPRITE_DATA.length;
 
+  var lang = loadLang();
   var sprites = [];
   var cardImageCache = {};
   var editingIndex = -1;
@@ -706,12 +850,30 @@
   var lastClickedPos = -1;
   var currentOrder = [];
 
+  function loadLang() {
+    try {
+      var saved = localStorage.getItem(LANG_KEY);
+      if (saved === "es" || saved === "en") return saved;
+    } catch (e) {}
+    try {
+      var nav = (navigator.language || "es").toLowerCase();
+      return nav.indexOf("es") === 0 ? "es" : "en";
+    } catch (e) { return "es"; }
+  }
+
+  function t() { return STRINGS[lang]; }
+
+  function displayName(s) {
+    return lang === "es" ? s.name : (s.nameEn || s.name);
+  }
+
   function defaultSprites() {
     return SPRITE_DATA.map(function (d, i) {
       return {
         id: i + 1,
         key: d.key,
         name: d.name,
+        nameEn: d.nameEn,
         img: d.img,
         status: "locked",
         level: 1,
@@ -772,7 +934,7 @@
     ctx.fillText("SPRITEDECK", gap, 36);
     ctx.fillStyle = "#8b93b8";
     ctx.font = "600 18px 'Segoe UI', sans-serif";
-    ctx.fillText(collected + " / " + TOTAL + " coleccionados", gap, 64);
+    ctx.fillText(collected + " / " + TOTAL + " " + t().cardSubtitle, gap, 64);
 
     sprites.forEach(function (s, i) {
       var col = i % cols;
@@ -808,7 +970,7 @@
     ctx.fillText("SpriteDeck Tracker", gap, height - 10);
 
     canvas.toBlob(function (blob) {
-      if (!blob) { toast("No se pudo generar la imagen"); return; }
+      if (!blob) { toast(t().toastCardFail); return; }
       var filename = "spritedeck-" + collected + "-" + TOTAL + ".png";
       var url = URL.createObjectURL(blob);
       var a = document.createElement("a");
@@ -818,16 +980,16 @@
       a.click();
       document.body.removeChild(a);
       setTimeout(function () { URL.revokeObjectURL(url); }, 3000);
-      toast("Tarjeta descargada");
+      toast(t().toastCardDownloaded);
     }, "image/png");
   }
 
   function toast(msg) {
-    var t = document.getElementById("toast");
-    t.textContent = msg;
-    t.classList.add("show");
-    clearTimeout(t._h);
-    t._h = setTimeout(function () { t.classList.remove("show"); }, 2200);
+    var el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(el._h);
+    el._h = setTimeout(function () { el.classList.remove("show"); }, 2200);
   }
 
   function debouncedSave() {
@@ -852,7 +1014,7 @@
 
   function matchesSearch(s, q) {
     if (!q) return true;
-    return s.name.toLowerCase().indexOf(q) !== -1;
+    return displayName(s).toLowerCase().indexOf(q) !== -1 || s.name.toLowerCase().indexOf(q) !== -1 || (s.nameEn || "").toLowerCase().indexOf(q) !== -1;
   }
 
   function sortedIndices() {
@@ -860,7 +1022,7 @@
     var mode = document.getElementById("sortSelect").value;
     var order = { collected: 0, locked: 1, mystery: 2 };
     if (mode === "name") {
-      idx.sort(function (a, b) { return sprites[a].name.localeCompare(sprites[b].name); });
+      idx.sort(function (a, b) { return displayName(sprites[a]).localeCompare(displayName(sprites[b])); });
     } else if (mode === "status") {
       idx.sort(function (a, b) { return order[sprites[a].status] - order[sprites[b].status]; });
     } else if (mode === "level") {
@@ -904,7 +1066,7 @@
       iconWrap.className = "icon-wrap";
       var img = document.createElement("img");
       img.src = s.img;
-      img.alt = s.name;
+      img.alt = displayName(s);
       img.loading = "lazy";
       iconWrap.appendChild(img);
       card.appendChild(iconWrap);
@@ -926,7 +1088,7 @@
       } else if (s.status === "locked" && s.cost != null) {
         var costB = document.createElement("span");
         costB.className = "cost-badge";
-        costB.textContent = "🪙 " + s.cost.toLocaleString("es-ES");
+        costB.textContent = "🪙 " + s.cost.toLocaleString(t().locale);
         row.appendChild(costB);
       } else {
         var dashB = document.createElement("span");
@@ -938,7 +1100,7 @@
 
       var nameTag = document.createElement("div");
       nameTag.className = "name-tag";
-      nameTag.textContent = s.name;
+      nameTag.textContent = displayName(s);
       card.appendChild(nameTag);
 
       card.addEventListener("click", function (e) {
@@ -956,7 +1118,7 @@
     document.getElementById("progressFill").style.width = (collected / TOTAL * 100) + "%";
 
     var bulkBar = document.getElementById("bulkBar");
-    document.getElementById("bulkCount").textContent = selected.size + " seleccionadas";
+    document.getElementById("bulkCount").textContent = selected.size + " " + t().selectedSuffix;
     bulkBar.style.display = (selectMode && selected.size > 0) ? "flex" : "none";
   }
 
@@ -965,8 +1127,8 @@
     var s = sprites[i];
     currentStatus = s.status;
     currentLevel = s.level || 1;
-    document.getElementById("editorTitle").textContent = "Editar " + s.name;
-    document.getElementById("fieldName").value = s.name;
+    document.getElementById("editorTitle").textContent = t().editTitlePrefix + displayName(s);
+    document.getElementById("fieldName").value = displayName(s);
     document.getElementById("fieldCost").value = s.cost != null ? s.cost : "";
     applyStatusUI();
     document.getElementById("editorOverlay").classList.add("show");
@@ -992,7 +1154,11 @@
     if (editingIndex < 0) return;
     var s = sprites[editingIndex];
     var nameVal = document.getElementById("fieldName").value.trim();
-    s.name = nameVal || s.name;
+    if (lang === "es") {
+      s.name = nameVal || s.name;
+    } else {
+      s.nameEn = nameVal || s.nameEn;
+    }
     s.status = currentStatus;
     s.level = currentStatus === "collected" ? currentLevel : s.level;
     if (currentStatus === "locked") {
@@ -1002,7 +1168,7 @@
     closeEditor();
     render();
     debouncedSave();
-    toast("Guardado");
+    toast(t().toastSaved);
   }
 
   function showConfirm(text, onOk) {
@@ -1055,7 +1221,7 @@
     clearBulkExtra();
     render();
     persist();
-    toast(n + " sprites actualizados");
+    toast(t().toastUpdated(n));
   }
 
   function showBulkExtraLevel() {
@@ -1079,12 +1245,12 @@
     input.type = "number";
     input.min = "0";
     input.step = "50";
-    input.placeholder = "costo en monedas";
+    input.placeholder = t().costPickPlaceholder;
     extra.appendChild(input);
     var apply = document.createElement("button");
     apply.type = "button";
     apply.className = "apply-btn";
-    apply.textContent = "Aplicar";
+    apply.textContent = t().applyBtn;
     apply.addEventListener("click", function () {
       var val = parseInt(input.value, 10);
       applyBulk("locked", { cost: isNaN(val) ? null : Math.max(0, val) });
@@ -1093,9 +1259,60 @@
     extra.style.display = "flex";
   }
 
+  function applyStaticText() {
+    var s = t();
+    document.documentElement.lang = lang;
+    document.getElementById("subtitleText").textContent = s.subtitle;
+    document.getElementById("syncPill").textContent = s.savedPill;
+    document.getElementById("langBtn").textContent = lang === "es" ? "EN" : "ES";
+    document.getElementById("tapHintText").textContent = s.tapHint;
+    document.getElementById("collSuffix").textContent = s.cardHeaderCollected;
+    document.getElementById("searchInput").placeholder = s.searchPlaceholder;
+    document.getElementById("optOrder").textContent = s.sortOrder;
+    document.getElementById("optName").textContent = s.sortName;
+    document.getElementById("optStatus").textContent = s.sortStatus;
+    document.getElementById("optLevel").textContent = s.sortLevel;
+    document.getElementById("optCost").textContent = s.sortCost;
+    document.getElementById("chipAll").textContent = s.filterAll;
+    document.getElementById("chipCollected").textContent = s.filterCollected;
+    document.getElementById("chipLocked").textContent = s.filterLocked;
+    document.getElementById("chipMystery").textContent = s.filterMystery;
+    document.getElementById("resetBtn").textContent = s.resetBtn;
+    document.getElementById("selectModeBtn").textContent = selectMode ? s.selectModeOn : s.selectModeBtn;
+    document.getElementById("cardBtn").textContent = s.cardBtn;
+    document.getElementById("emptyMsg").textContent = s.emptyMsg;
+    document.getElementById("backupSummaryText").textContent = s.backupSummary;
+    document.getElementById("copyBackupBtn").textContent = s.copyBackupBtn;
+    document.getElementById("importBackupBtn").textContent = s.importBackupBtn;
+    document.getElementById("bulkMysteryBtn").textContent = s.bulkMystery;
+    document.getElementById("bulkLockedBtn").textContent = s.bulkLocked;
+    document.getElementById("bulkCollectedBtn").textContent = s.bulkCollected;
+    document.getElementById("selectAllVisibleBtn").textContent = s.selectAllVisibleBtn;
+    document.getElementById("clearSelectionBtn").textContent = s.clearSelectionBtn;
+    document.getElementById("fieldNameLabel").textContent = s.fieldNameLabel;
+    document.getElementById("fieldStatusLabel").textContent = s.fieldStatusLabel;
+    document.getElementById("statusMysteryBtn").textContent = s.statusMystery;
+    document.getElementById("statusLockedBtn").textContent = s.statusLocked;
+    document.getElementById("statusCollectedBtn").textContent = s.statusCollected;
+    document.getElementById("fieldLevelLabel").textContent = s.fieldLevelLabel;
+    document.getElementById("fieldCostLabel").textContent = s.fieldCostLabel;
+    document.getElementById("fieldCost").placeholder = s.costPlaceholder;
+    document.getElementById("cancelBtn").textContent = s.cancelBtn;
+    document.getElementById("saveBtn").textContent = s.saveBtn;
+    document.getElementById("confirmCancelBtn").textContent = s.confirmCancelBtn;
+    document.getElementById("confirmOkBtn").textContent = s.confirmResetBtn;
+  }
+
   function wireStatic() {
     document.getElementById("searchInput").addEventListener("input", render);
     document.getElementById("sortSelect").addEventListener("change", render);
+
+    document.getElementById("langBtn").addEventListener("click", function () {
+      lang = lang === "es" ? "en" : "es";
+      try { localStorage.setItem(LANG_KEY, lang); } catch (e) {}
+      applyStaticText();
+      render();
+    });
 
     document.getElementById("filterChips").addEventListener("click", function (e) {
       var chip = e.target.closest(".chip");
@@ -1107,11 +1324,11 @@
     });
 
     document.getElementById("resetBtn").addEventListener("click", function () {
-      showConfirm("Esto borra el progreso de los 59 espíritus y no se puede deshacer. ¿Seguro?", function () {
+      showConfirm(t().confirmResetText, function () {
         sprites = defaultSprites();
         render();
         persist();
-        toast("Progreso reiniciado");
+        toast(t().toastReset);
       });
     });
 
@@ -1138,9 +1355,9 @@
       refreshBackupArea();
       try {
         navigator.clipboard.writeText(document.getElementById("backupArea").value);
-        toast("JSON copiado");
+        toast(t().toastCopied);
       } catch (e) {
-        toast("No se pudo copiar");
+        toast(t().toastCopyFail);
       }
     });
 
@@ -1149,23 +1366,23 @@
       try {
         var parsed = JSON.parse(raw);
         if (!Array.isArray(parsed) || parsed.length === 0) throw new Error("bad shape");
-        showConfirm("Vas a reemplazar tu progreso actual con este JSON. ¿Seguro?", function () {
+        showConfirm(t().confirmImportText, function () {
           sprites = parsed.slice(0, TOTAL);
           while (sprites.length < TOTAL) {
             sprites.push(defaultSprites()[sprites.length]);
           }
           render();
           persist();
-          toast("Importado");
+          toast(t().toastImported);
         });
       } catch (e) {
-        toast("JSON inválido");
+        toast(t().toastInvalidJson);
       }
     });
 
     document.getElementById("selectModeBtn").addEventListener("click", function () {
       selectMode = !selectMode;
-      this.textContent = selectMode ? "Selección múltiple: ON" : "Selección múltiple";
+      this.textContent = selectMode ? t().selectModeOn : t().selectModeBtn;
       this.classList.toggle("on", selectMode);
       if (!selectMode) {
         selected.clear();
@@ -1176,7 +1393,7 @@
     });
 
     document.getElementById("cardBtn").addEventListener("click", function () {
-      toast("Generando tarjeta...");
+      toast(t().toastGenerating);
       ensureImagesLoaded(generateCard);
     });
 
@@ -1218,7 +1435,11 @@
 
   document.addEventListener("DOMContentLoaded", function () {
     sprites = loadLocal() || defaultSprites();
+    sprites.forEach(function (s, i) {
+      if (!s.nameEn) s.nameEn = SPRITE_DATA[i].nameEn;
+    });
     preloadCardImages();
+    applyStaticText();
     wireStatic();
     render();
     refreshBackupArea();
