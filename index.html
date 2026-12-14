@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>SpriteDeck Tracker — Fortnite</title>
-<meta name="description" content="Rastreador visual de los 59 espíritus (SpriteDeck) actuales de Fortnite: los 21 nuevos del Capítulo 8 Temporada 1 (Fortnite Infinite) más 38 que volvieron (unvaulted) de la Temporada 3 Fugitivos, con imágenes reales. Marca cada uno como Bloqueado o Coleccionado, anota su nivel, y descarga una tarjeta de tu progreso para compartir. Available in English too.">
+<meta name="description" content="Rastreador visual de los 58 espíritus (SpriteDeck) actuales de Fortnite: los 20 nuevos del Capítulo 8 Temporada 1 (Fortnite Infinite) más 38 que volvieron (unvaulted) de la Temporada 3 Fugitivos, con imágenes reales. Marca cada uno como Bloqueado o Coleccionado, anota su nivel, y descarga una tarjeta de tu progreso para compartir. Available in English too.">
 <style>
   :root {
     --bg1: #070b18;
@@ -544,7 +544,7 @@
   <div class="progress-card">
     <div class="progress-top">
       <span id="tapHintText">Toca una carta para editarla</span>
-      <b><span id="collCount">0</span>/59 <span id="collSuffix">coleccionadas</span></b>
+      <b><span id="collCount">0</span>/<span id="totalCount">0</span> <span id="collSuffix">coleccionadas</span></b>
     </div>
     <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
   </div>
@@ -696,7 +696,7 @@
       saveBtn: "Guardar",
       confirmCancelBtn: "Cancelar",
       confirmResetBtn: "Reiniciar",
-      confirmResetText: "Esto borra el progreso de los 59 espíritus y no se puede deshacer. ¿Seguro?",
+      confirmResetText: "Esto borra el progreso de los 58 espíritus y no se puede deshacer. ¿Seguro?",
       confirmImportText: "Vas a reemplazar tu progreso actual con este JSON. ¿Seguro?",
       toastSaved: "Guardado",
       toastReset: "Progreso reiniciado",
@@ -755,7 +755,7 @@
       saveBtn: "Save",
       confirmCancelBtn: "Cancel",
       confirmResetBtn: "Reset",
-      confirmResetText: "This erases progress for all 59 spirits and cannot be undone. Are you sure?",
+      confirmResetText: "This erases progress for all 58 spirits and cannot be undone. Are you sure?",
       confirmImportText: "This will replace your current progress with this JSON. Are you sure?",
       toastSaved: "Saved",
       toastReset: "Progress reset",
@@ -1300,6 +1300,7 @@
     document.getElementById("saveBtn").textContent = s.saveBtn;
     document.getElementById("confirmCancelBtn").textContent = s.confirmCancelBtn;
     document.getElementById("confirmOkBtn").textContent = s.confirmResetBtn;
+    document.getElementById("totalCount").textContent = TOTAL;
   }
 
   function wireStatic() {
