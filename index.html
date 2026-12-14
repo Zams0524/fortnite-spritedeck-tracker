@@ -427,6 +427,85 @@
     border-color: transparent;
   }
 
+  .detect-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: #0b1230;
+    border: 1px solid var(--panel-border);
+    border-radius: 10px;
+    padding: 8px 10px;
+    cursor: pointer;
+  }
+  .detect-row img {
+    width: 36px;
+    height: 36px;
+    object-fit: contain;
+    border-radius: 6px;
+    background: rgba(255,255,255,0.05);
+    flex-shrink: 0;
+  }
+  .detect-row input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+  }
+  .detect-info { flex: 1; min-width: 0; }
+  .detect-name {
+    font-size: 12.5px;
+    color: var(--text);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .detect-low {
+    font-size: 10.5px;
+    color: #ffb347;
+  }
+
+  .stage-dropzone {
+    border: 2px dashed var(--panel-border);
+    border-radius: 12px;
+    padding: 22px 10px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 13px;
+    margin-bottom: 10px;
+  }
+  .stage-thumbs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+  .stage-thumb {
+    position: relative;
+    width: 60px;
+    height: 60px;
+    border-radius: 8px;
+    overflow: hidden;
+    background: #0b1230;
+    border: 1px solid var(--panel-border);
+  }
+  .stage-thumb img { width: 100%; height: 100%; object-fit: cover; }
+  .stage-thumb .rm {
+    position: absolute;
+    top: 2px; right: 2px;
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    background: rgba(0,0,0,0.7);
+    color: #fff;
+    font-size: 11px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+  }
+  .stage-count {
+    font-size: 11.5px;
+    color: var(--muted);
+    margin-bottom: 12px;
+    min-height: 14px;
+  }
+
   .card.select-mode { cursor: pointer; }
   .card.selected {
     outline: 3px solid var(--accent2);
@@ -567,6 +646,8 @@
     <button class="toolbtn" id="resetBtn">Reiniciar todo</button>
     <button class="toolbtn" id="selectModeBtn">Selección múltiple</button>
     <button class="toolbtn" id="cardBtn">📸 Tarjeta de progreso</button>
+    <button class="toolbtn" id="detectBtn">🔍 Detectar desde captura</button>
+    <input type="file" id="detectFileInput" accept="image/*" multiple style="display:none">
   </div>
 
   <div class="grid" id="grid"></div>
@@ -644,6 +725,35 @@
   </div>
 </div>
 
+<div class="overlay" id="stageOverlay">
+  <div class="modal" id="stageModal" style="max-width:420px;">
+    <h3 id="stageTitle">Agrega capturas</h3>
+    <div class="stage-dropzone" id="stageDropzone">
+      <span id="stageHint">Pega aquí con Ctrl+V o sube archivos</span>
+    </div>
+    <div id="stageThumbs" class="stage-thumbs"></div>
+    <div id="stageCount" class="stage-count"></div>
+    <div class="backup-row">
+      <button class="toolbtn" id="stageUploadBtn">Subir archivos</button>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" id="stageCancelBtn">Cancelar</button>
+      <button class="btn-save" id="stageAnalyzeBtn">Analizar</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="detectOverlay">
+  <div class="modal" id="detectModal" style="max-width:420px;">
+    <h3 id="detectTitle">Coincidencias detectadas</h3>
+    <div id="detectList" style="max-height:340px; overflow-y:auto; display:flex; flex-direction:column; gap:8px; margin-bottom:14px;"></div>
+    <div class="modal-actions">
+      <button class="btn-cancel" id="detectCancelBtn">Cancelar</button>
+      <button class="btn-save" id="detectApplyBtn">Aplicar seleccionadas</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script>
@@ -652,6 +762,9 @@
 
   var LS_KEY = "spritedeck-progress-v3";
   var LANG_KEY = "spritedeck-lang-v1";
+  // Clave gratis de Gemini (aistudio.google.com/apikey) para la deteccion por captura.
+  // Es publica en este archivo a proposito: cualquiera que vea el codigo fuente puede leerla y usarla.
+  var GEMINI_API_KEY = "PON_TU_CLAVE_AQUI";
 
   var STRINGS = {
     es: {
@@ -711,7 +824,25 @@
       costPickPlaceholder: "costo en monedas",
       applyBtn: "Aplicar",
       cardSubtitle: "coleccionados",
-      locale: "es-ES"
+      locale: "es-ES",
+      detectBtn: "🔍 Detectar desde captura",
+      detectTitle: "Coincidencias detectadas",
+      detectApplyBtn: "Aplicar seleccionadas",
+      detectCancelBtn: "Cancelar",
+      detectConfidenceLow: "baja confianza, revisa",
+      toastDetecting: "Analizando captura(s)...",
+      toastDetectNone: "No se detectaron coincidencias nuevas",
+      toastDetectFail: "No se pudo analizar la captura",
+      toastDetectRateLimited: "Demasiadas solicitudes seguidas, espera un momento",
+      toastDetectPartial: "Se detectaron algunas, pero otro grupo de capturas tuvo un error",
+      detectEmptyAllCollected: "Ya tienes todo marcado como coleccionado",
+      stageTitle: "Agrega capturas",
+      stageHint: "Pega aquí con Ctrl+V o sube archivos",
+      stageUploadBtn: "Subir archivos",
+      stageAnalyzeBtn: "Analizar",
+      stageCancelBtn: "Cancelar",
+      toastStageEmpty: "Agrega al menos una captura",
+      toastDetectApplied: function (n) { return n + " cartas marcadas como coleccionadas"; }
     },
     en: {
       subtitle: "Fortnite Infinite · Ch.8 S.1 + Unvaulted S.3",
@@ -770,7 +901,25 @@
       costPickPlaceholder: "cost in coins",
       applyBtn: "Apply",
       cardSubtitle: "collected",
-      locale: "en-US"
+      locale: "en-US",
+      detectBtn: "🔍 Detect from screenshot",
+      detectTitle: "Detected matches",
+      detectApplyBtn: "Apply selected",
+      detectCancelBtn: "Cancel",
+      detectConfidenceLow: "low confidence, check",
+      toastDetecting: "Analyzing screenshot(s)...",
+      toastDetectNone: "No new matches detected",
+      toastDetectFail: "Could not analyze the screenshot",
+      toastDetectRateLimited: "Too many requests in a row, wait a moment",
+      toastDetectPartial: "Some were detected, but another batch of screenshots had an error",
+      detectEmptyAllCollected: "Everything is already marked as collected",
+      stageTitle: "Add screenshots",
+      stageHint: "Paste with Ctrl+V or upload files",
+      stageUploadBtn: "Upload files",
+      stageAnalyzeBtn: "Analyze",
+      stageCancelBtn: "Cancel",
+      toastStageEmpty: "Add at least one screenshot",
+      toastDetectApplied: function (n) { return n + " cards marked as collected"; }
     }
   };
 
@@ -848,6 +997,8 @@
   var selected = new Set();
   var lastClickedPos = -1;
   var currentOrder = [];
+  var detectProposals = [];
+  var stagedFiles = [];
 
   function loadLang() {
     try {
@@ -989,6 +1140,265 @@
     el.classList.add("show");
     clearTimeout(el._h);
     el._h = setTimeout(function () { el.classList.remove("show"); }, 2200);
+  }
+
+  function addStagedFiles(fileArr) {
+    fileArr.forEach(function (f) {
+      if (f && f.type && f.type.indexOf("image/") === 0) stagedFiles.push(f);
+    });
+    renderStageThumbs();
+  }
+
+  function renderStageThumbs() {
+    var wrap = document.getElementById("stageThumbs");
+    wrap.innerHTML = "";
+    stagedFiles.forEach(function (f, idx) {
+      var thumb = document.createElement("div");
+      thumb.className = "stage-thumb";
+      var img = document.createElement("img");
+      img.src = URL.createObjectURL(f);
+      var rm = document.createElement("div");
+      rm.className = "rm";
+      rm.textContent = "✕";
+      rm.addEventListener("click", function (e) {
+        e.stopPropagation();
+        stagedFiles.splice(idx, 1);
+        renderStageThumbs();
+      });
+      thumb.appendChild(img);
+      thumb.appendChild(rm);
+      wrap.appendChild(thumb);
+    });
+    var count = document.getElementById("stageCount");
+    if (count) {
+      count.textContent = stagedFiles.length ? (stagedFiles.length + (lang === "es" ? " captura(s) lista(s)" : " screenshot(s) ready")) : "";
+    }
+  }
+
+  function blobToBase64(blob) {
+    return new Promise(function (resolve, reject) {
+      var reader = new FileReader();
+      reader.onloadend = function () {
+        var result = reader.result;
+        var comma = result.indexOf(",");
+        resolve(result.slice(comma + 1));
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(blob);
+    });
+  }
+
+  function extractJsonText(text) {
+    if (!text) return "";
+    var fence = text.match(/```(?:json)?\s*([\s\S]*?)```/i);
+    var body = fence ? fence[1] : text;
+    var start = body.indexOf("{");
+    var end = body.lastIndexOf("}");
+    if (start === -1 || end === -1 || end < start) return "";
+    return body.slice(start, end + 1);
+  }
+
+  async function callGeminiVision(promptText, imageBlobs) {
+    var parts = [{ text: promptText }];
+    for (var i = 0; i < imageBlobs.length; i++) {
+      var b64 = await blobToBase64(imageBlobs[i]);
+      parts.push({ inlineData: { mimeType: imageBlobs[i].type || "image/png", data: b64 } });
+    }
+    var res = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=" + GEMINI_API_KEY, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ contents: [{ role: "user", parts: parts }] })
+    });
+    if (!res.ok) {
+      var errText = "";
+      try { errText = await res.text(); } catch (e2) {}
+      var err = new Error(errText.slice(0, 200));
+      err.status = res.status;
+      throw err;
+    }
+    var data = await res.json();
+    var cand = data && data.candidates && data.candidates[0];
+    var p = cand && cand.content && cand.content.parts && cand.content.parts[0];
+    return (p && p.text) || "";
+  }
+
+  function generateReferenceSheet(list, cb) {
+    var cols = 8;
+    var cell = 96;
+    var gap = 8;
+    var rows = Math.ceil(list.length / cols);
+    var width = cols * cell + (cols + 1) * gap;
+    var height = rows * cell + (rows + 1) * gap;
+
+    var canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    var ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#0d1430";
+    ctx.fillRect(0, 0, width, height);
+
+    list.forEach(function (s, i) {
+      var col = i % cols;
+      var row = Math.floor(i / cols);
+      var x = gap + col * (cell + gap);
+      var y = gap + row * (cell + gap);
+
+      ctx.fillStyle = "rgba(255,255,255,0.06)";
+      ctx.fillRect(x, y, cell, cell);
+
+      var imageEl = cardImageCache[s.img];
+      if (imageEl && imageEl.complete && imageEl.naturalWidth > 0) {
+        var pad = 8;
+        ctx.drawImage(imageEl, x + pad, y + pad, cell - pad * 2, cell - pad * 2);
+      }
+
+      var label = String(i + 1);
+      ctx.font = "bold 20px sans-serif";
+      var tw = ctx.measureText(label).width;
+      var chipW = tw + 12;
+      var chipH = 22;
+      ctx.fillStyle = "#ff3d81";
+      ctx.fillRect(x + 2, y + 2, chipW, chipH);
+      ctx.fillStyle = "#ffffff";
+      ctx.textBaseline = "middle";
+      ctx.fillText(label, x + 2 + 6, y + 2 + chipH / 2 + 1);
+    });
+
+    canvas.toBlob(function (blob) { cb(blob); }, "image/png");
+  }
+
+  async function detectFromScreenshots(fileList) {
+    var allFiles = Array.prototype.slice.call(fileList || []);
+    if (!allFiles.length) return;
+    if (!GEMINI_API_KEY || GEMINI_API_KEY === "PON_TU_CLAVE_AQUI") {
+      toast(t().toastDetectFail + ": falta la clave de API");
+      return;
+    }
+
+    var pending = sprites.filter(function (s) { return s.status !== "collected"; });
+    if (!pending.length) { toast(t().detectEmptyAllCollected); return; }
+
+    toast(t().toastDetecting);
+
+    var refBlob = await new Promise(function (resolve) {
+      ensureImagesLoaded(function () { generateReferenceSheet(pending, resolve); });
+    });
+    if (!refBlob) { toast(t().toastDetectFail); return; }
+
+    var BATCH_SIZE = 6;
+    var batches = [];
+    for (var bi = 0; bi < allFiles.length; bi += BATCH_SIZE) {
+      batches.push(allFiles.slice(bi, bi + BATCH_SIZE));
+    }
+
+    detectProposals = [];
+    var seenIdx = {};
+    var hadError = null;
+
+    for (var b = 0; b < batches.length; b++) {
+      var batchFiles = batches[b];
+      try {
+        var images = [refBlob].concat(batchFiles);
+        var prompt =
+          "La PRIMERA imagen es una hoja de referencia numerada: una cuadricula con " + pending.length + " sprites del juego Fortnite, cada uno con un numero en una etiqueta rosa en su esquina superior izquierda (del 1 al " + pending.length + "). " +
+          "Las siguientes " + batchFiles.length + " imagenes son captura(s) de pantalla reales del inventario 'SpriteDeck' del juego: una cuadricula de cartas pequenas. " +
+          "En esas capturas, una carta A COLOR con una insignia de nivel (Lvl 1-5) esta COLECCIONADA. Una carta en gris/oscura, con candado, con solo un costo en monedas, o en silueta total (sin dibujo visible), NO esta coleccionada: ignorala por completo.\n\n" +
+          "Para cada carta A COLOR que veas en las capturas, busca su mismo dibujo en la hoja de referencia (primera imagen) y usa el NUMERO de la etiqueta rosa de esa casilla. Devuelve SOLO JSON, sin texto extra, con esta forma exacta:\n" +
+          "{\"matches\":[{\"ref\":NUMERO_DE_LA_HOJA,\"level\":NIVEL_1_A_5,\"confidence\":\"high\"|\"low\"}]}\n" +
+          "Incluye solo cartas coleccionadas que reconozcas con razonable claridad contra la hoja de referencia. Si una carta a color no coincide claramente con ningun numero, no la incluyas. No repitas el mismo numero dos veces.";
+
+        var text = await callGeminiVision(prompt, images);
+        var js = extractJsonText(text);
+        var parsed = js ? JSON.parse(js) : null;
+
+        var matches = (parsed && Array.isArray(parsed.matches)) ? parsed.matches : [];
+        matches.forEach(function (m) {
+          var refNum = Number(m.ref);
+          if (!refNum || refNum < 1 || refNum > pending.length) return;
+          var sp = pending[refNum - 1];
+          var idxInSprites = sprites.indexOf(sp);
+          if (idxInSprites === -1 || seenIdx[idxInSprites]) return;
+          seenIdx[idxInSprites] = true;
+          var lvl = Number(m.level);
+          if (!lvl || lvl < 1 || lvl > 5) lvl = 1;
+          detectProposals.push({
+            idx: idxInSprites,
+            level: lvl,
+            confidence: m.confidence === "low" ? "low" : "high"
+          });
+        });
+      } catch (e) {
+        hadError = e;
+        break;
+      }
+    }
+
+    if (hadError && !detectProposals.length) {
+      if (hadError.status === 429) {
+        toast(t().toastDetectRateLimited);
+      } else {
+        var extra = hadError.message ? (": " + hadError.message) : "";
+        toast(t().toastDetectFail + extra);
+      }
+      return;
+    }
+
+    if (!detectProposals.length) { toast(t().toastDetectNone); return; }
+    renderDetectList();
+    document.getElementById("detectOverlay").classList.add("show");
+    if (hadError) toast(t().toastDetectPartial);
+  }
+
+  function renderDetectList() {
+    var list = document.getElementById("detectList");
+    list.innerHTML = "";
+    detectProposals.forEach(function (p, pi) {
+      var s = sprites[p.idx];
+      var row = document.createElement("label");
+      row.className = "detect-row";
+      var cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.checked = p.confidence === "high";
+      cb.setAttribute("data-pi", pi);
+      var img = document.createElement("img");
+      img.src = s.img;
+      var info = document.createElement("div");
+      info.className = "detect-info";
+      var nameEl = document.createElement("div");
+      nameEl.className = "detect-name";
+      nameEl.textContent = displayName(s) + " · Lvl " + p.level;
+      info.appendChild(nameEl);
+      if (p.confidence === "low") {
+        var lowEl = document.createElement("div");
+        lowEl.className = "detect-low";
+        lowEl.textContent = t().detectConfidenceLow;
+        info.appendChild(lowEl);
+      }
+      row.appendChild(cb);
+      row.appendChild(img);
+      row.appendChild(info);
+      list.appendChild(row);
+    });
+  }
+
+  function applyDetectSelections() {
+    var checks = document.querySelectorAll("#detectList input[type=checkbox]");
+    var n = 0;
+    checks.forEach(function (cb) {
+      if (!cb.checked) return;
+      var pi = Number(cb.getAttribute("data-pi"));
+      var p = detectProposals[pi];
+      if (!p) return;
+      var s = sprites[p.idx];
+      s.status = "collected";
+      s.level = p.level;
+      n++;
+    });
+    document.getElementById("detectOverlay").classList.remove("show");
+    detectProposals = [];
+    render();
+    persist();
+    toast(t().toastDetectApplied ? t().toastDetectApplied(n) : (n + " ok"));
   }
 
   function debouncedSave() {
@@ -1300,6 +1710,15 @@
     document.getElementById("saveBtn").textContent = s.saveBtn;
     document.getElementById("confirmCancelBtn").textContent = s.confirmCancelBtn;
     document.getElementById("confirmOkBtn").textContent = s.confirmResetBtn;
+    document.getElementById("detectBtn").textContent = s.detectBtn;
+    document.getElementById("detectTitle").textContent = s.detectTitle;
+    document.getElementById("detectCancelBtn").textContent = s.detectCancelBtn;
+    document.getElementById("detectApplyBtn").textContent = s.detectApplyBtn;
+    document.getElementById("stageTitle").textContent = s.stageTitle;
+    document.getElementById("stageHint").textContent = s.stageHint;
+    document.getElementById("stageUploadBtn").textContent = s.stageUploadBtn;
+    document.getElementById("stageCancelBtn").textContent = s.stageCancelBtn;
+    document.getElementById("stageAnalyzeBtn").textContent = s.stageAnalyzeBtn;
     document.getElementById("totalCount").textContent = TOTAL;
   }
 
@@ -1396,6 +1815,53 @@
       toast(t().toastGenerating);
       ensureImagesLoaded(generateCard);
     });
+
+    document.getElementById("detectBtn").addEventListener("click", function () {
+      stagedFiles = [];
+      renderStageThumbs();
+      document.getElementById("stageOverlay").classList.add("show");
+    });
+    document.getElementById("detectFileInput").addEventListener("change", function (e) {
+      addStagedFiles(Array.prototype.slice.call(e.target.files || []));
+      e.target.value = "";
+    });
+    document.getElementById("stageUploadBtn").addEventListener("click", function () {
+      document.getElementById("detectFileInput").click();
+    });
+    document.getElementById("stageCancelBtn").addEventListener("click", function () {
+      document.getElementById("stageOverlay").classList.remove("show");
+      stagedFiles = [];
+      renderStageThumbs();
+    });
+    document.getElementById("stageAnalyzeBtn").addEventListener("click", function () {
+      if (!stagedFiles.length) { toast(t().toastStageEmpty); return; }
+      var files = stagedFiles.slice();
+      document.getElementById("stageOverlay").classList.remove("show");
+      stagedFiles = [];
+      renderStageThumbs();
+      detectFromScreenshots(files);
+    });
+    document.addEventListener("paste", function (e) {
+      var overlay = document.getElementById("stageOverlay");
+      if (!overlay.classList.contains("show")) return;
+      var items = (e.clipboardData && e.clipboardData.items) || [];
+      var found = [];
+      for (var k = 0; k < items.length; k++) {
+        if (items[k].type && items[k].type.indexOf("image/") === 0) {
+          var f = items[k].getAsFile();
+          if (f) found.push(f);
+        }
+      }
+      if (found.length) {
+        addStagedFiles(found);
+        e.preventDefault();
+      }
+    });
+    document.getElementById("detectCancelBtn").addEventListener("click", function () {
+      document.getElementById("detectOverlay").classList.remove("show");
+      detectProposals = [];
+    });
+    document.getElementById("detectApplyBtn").addEventListener("click", applyDetectSelections);
 
     document.getElementById("bulkActionsRow").addEventListener("click", function (e) {
       var btn = e.target.closest("button[data-bulk]");
